@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retirement Calculator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #111c33; --panel2: #16233f; --border: #26365a;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --good: #22c55e;
+    --bad: #ef4444; --warn: #f59e0b; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 18px 28px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; padding: 20px 28px; }
+  main, aside { min-width: 0; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .field label span.val { color: var(--text); font-weight: 600; }
+  input[type=number], input[type=date], input[type=text], select {
+    width: 100%; padding: 7px 9px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+  }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle { display: flex; gap: 6px; margin-bottom: 8px; }
+  .toggle button { flex: 1; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; cursor: pointer; font-size: 13px; }
+  button:hover { border-color: var(--accent); }
+  button.active, button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .goal { display: grid; grid-template-columns: 1.4fr 1fr .8fr .7fr auto; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .goal input, .goal select { padding: 5px 6px; font-size: 12px; }
+  .goal .del { padding: 4px 8px; color: var(--bad); }
+  .goal-head { font-size: 11px; color: var(--muted); }
+  .goal-head .del { visibility: hidden; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .card .k { font-size: 12px; color: var(--muted); }
+  .card .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .card .s { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+  .status { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; line-height: 1.5; }
+  .status.ok { background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4); }
+  .status.fail { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); }
+  .chart-wrap { position: relative; height: 360px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-weight: 600; }
+  td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align: left; }
+  tr.retire td { background: rgba(56,189,248,.10); }
+  tr.depleted td { color: var(--bad); }
+  .table-wrap { max-height: 480px; overflow: auto; border-radius: 8px; border: 1px solid var(--border); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sens td, .sens th { text-align: center; }
+  .sens td.cell { font-weight: 600; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>📈 Retirement Calculator</h1>
+    <div class="sub">Plan your corpus with SIP step-ups, inflation, life goals and post-retirement withdrawals. All amounts in ₹.</div>
+  </div>
+  <div class="actions">
+    <button id="btnReset">Reset defaults</button>
+    <button id="btnShare">Copy share link</button>
+    <button id="btnCsv">Export CSV</button>
+    <button onclick="window.print()">Print</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ============ INPUTS ============ -->
+  <aside>
+    <div class="panel">
+      <h2>About you</h2>
+      <div class="toggle">
+        <button id="modeAge" class="active">Current age</button>
+        <button id="modeDob">Date of birth</button>
+      </div>
+      <div class="field" id="ageField">
+        <label>Current age <span class="val" id="ageVal"></span></label>
+        <input type="range" id="age" min="18" max="70" step="1">
+      </div>
+      <div class="field" id="dobField" style="display:none">
+        <label>Date of birth</label>
+        <input type="date" id="dob">
+        <div class="hint" id="dobHint"></div>
+      </div>
+      <div class="field">
+        <label>Retirement age <span class="val" id="retireAgeVal"></span></label>
+        <input type="range" id="retireAge" min="30" max="80" step="1">
+        <div class="hint" id="retireYearHint"></div>
+      </div>
+      <div class="field">
+        <label>Plan until age (life expectancy) <span class="val" id="endAgeVal"></span></label>
+        <input type="range" id="endAge" min="50" max="105" step="1">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Investments</h2>
+      <div class="field">
+        <label>Current investment value (₹)</label>
+        <input type="number" id="corpus" min="0" step="10000">
+        <div class="hint" id="corpusHint"></div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Monthly SIP (₹)</label>
+          <input type="number" id="sip" min="0" step="1000">
+        </div>
+        <div class="field">
+          <label>Annual step-up %</label>
+          <input type="number" id="stepUp" min="0" max="50" step="0.5">
+        </div>
+      </div>
+      <div class="field">
+        <label>Pre-retirement CAGR <span class="val" id="cagrVal"></span></label>
+        <input type="range" id="cagr" min="4" max="18" step="0.5">
+      </div>
+      <div class="field">
+        <label>Post-retirement CAGR <span class="val" id="postCagrVal"></span></label>
+        <input type="range" id="postCagr" min="3" max="14" step="0.5">
+        <div class="hint">Usually lower — portfolio shifts to debt/hybrid after retirement.</div>
+      </div>
+      <div class="field">
+        <label>Inflation <span class="val" id="inflationVal"></span></label>
+        <input type="range" id="inflation" min="2" max="12" step="0.5">
+      </div>
+      <div class="field">
+        <label>Tax on gains at withdrawal % (approx.)</label>
+        <input type="number" id="tax" min="0" max="40" step="0.5">
+        <div class="hint">Applied as a gross-up on withdrawals & goals (0 = ignore tax).</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Retirement income need</h2>
+      <div class="field">
+        <label>Monthly withdrawal (₹, today's value)</label>
+        <input type="number" id="withdrawal" min="0" step="1000">
+        <div class="hint" id="withdrawalHint"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="inflateWithdrawal"> Increase withdrawal yearly with inflation</label>
+      <div class="field">
+        <label>Other monthly income in retirement (₹)</label>
+        <input type="number" id="pension" min="0" step="1000">
+        <div class="hint" id="pensionHint"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="inflatePension"> Increase other income yearly with inflation</label>
+      <div class="field" id="pensionInflField">
+        <label>Other income growth (inflation) %</label>
+        <input type="number" id="pensionInfl" min="0" max="20" step="0.5">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Life goals</h2>
+      <div class="goal goal-head"><span>Goal</span><span>Cost today ₹</span><span>At age</span><span>Infl %</span><span class="del">✕</span></div>
+      <div id="goals"></div>
+      <div class="actions" style="margin-top:8px">
+        <button id="addGoal">+ Add goal</button>
+        <select id="goalPreset" style="width:auto">
+          <option value="">Quick add…</option>
+          <option value="Child education|2500000|10">Child education</option>
+          <option value="Child marriage|2000000|7">Child marriage</option>
+          <option value="Vacation|300000|6">Vacation</option>
+          <option value="Car|1200000|5">Car</option>
+          <option value="House down payment|3000000|7">House down payment</option>
+          <option value="Medical reserve|1000000|10">Medical reserve</option>
+        </select>
+      </div>
+      <div class="hint">Goal amount is inflated to the target year and withdrawn from the portfolio.</div>
+    </div>
+
+    <div class="panel">
+      <h2>Liabilities (loans)</h2>
+      <div class="goal goal-head"><span>Loan</span><span>Outstanding ₹</span><span>EMI ₹/mo</span><span>Rate %</span><span class="del">✕</span></div>
+      <div id="loans"></div>
+      <div class="actions" style="margin-top:8px">
+        <button id="addLoan">+ Add loan</button>
+      </div>
+      <label class="check"><input type="checkbox" id="payoffLoans"> Pay off remaining loans from corpus at retirement</label>
+      <div class="hint" id="loansHint"></div>
+    </div>
+  </aside>
+
+  <!-- ============ OUTPUTS ============ -->
+  <main>
+    <div id="status" class="status"></div>
+    <div class="cards" id="cards"></div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button class="active" data-chart="corpus">Corpus over time</button>
+        <button data-chart="flows">Yearly cash flows</button>
+        <button data-chart="split">Invested vs growth</button>
+      </div>
+      <label class="check" style="margin:0 0 6px"><input type="checkbox" id="showReal" checked> Show inflation-adjusted (today's ₹) line</label>
+      <div class="chart-wrap"><canvas id="chart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h2>What-if: corpus at end age vs CAGR & inflation</h2>
+      <div class="hint" style="margin-bottom:8px">Pre- & post-retirement CAGR shifted together. Red = money runs out before plan end age (shows depletion age).</div>
+      <div style="overflow:auto"><table class="sens" id="sens"></table></div>
+    </div>
+
+    <div class="panel">
+      <h2>Year-by-year projection</h2>
+      <div class="table-wrap"><table id="table"></table></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORAGE_KEY = 'retirementCalc.v1';
+const NOW = new Date();
+const THIS_YEAR = NOW.getFullYear();
+
+const DEFAULTS = {
+  ageMode: 'age', age: 32, dob: '', retireAge: 55, endAge: 85,
+  corpus: 1500000, sip: 40000, stepUp: 10, cagr: 12, postCagr: 8, inflation: 6, tax: 0,
+  withdrawal: 80000, inflateWithdrawal: true, pension: 0, inflatePension: true, pensionInfl: 6,
+  goals: [
+    { name: 'Child education', cost: 2500000, age: 45, infl: 10 },
+    { name: 'Child marriage', cost: 2000000, age: 52, infl: 7 },
+    { name: 'Vacation', cost: 400000, age: 40, infl: 6 },
+  ],
+  loans: [], payoffLoans: false,
+};
+
+let state = loadState();
+let chart, currentChart = 'corpus', lastResult;
+
+/* ---------------- formatting ---------------- */
+function inr(n, short = true) {
+  if (!isFinite(n)) return '—';
+  const neg = n < 0; n = Math.abs(n);
+  let s;
+  if (short && n >= 1e7) s = (n / 1e7).toFixed(2) + ' Cr';
+  else if (short && n >= 1e5) s = (n / 1e5).toFixed(2) + ' L';
+  else s = Math.round(n).toLocaleString('en-IN');
+  return (neg ? '-₹' : '₹') + s;
+}
+
+/* ---------------- state ---------------- */
+function loadState() {
+  const s = loadSavedState();
+  // ?corpus=N is passed by the portfolio app's "Use portfolio value as current corpus" button
+  const corpus = +new URLSearchParams(location.search).get('corpus');
+  if (corpus > 0) s.corpus = Math.round(corpus);
+  return s;
+}
+function loadSavedState() {
+  try {
+    const hash = location.hash.slice(1);
+    if (hash) return { ...DEFAULTS, ...JSON.parse(decodeURIComponent(atob(hash))) };
+  } catch (e) {}
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) return { ...DEFAULTS, ...JSON.parse(s) };
+  } catch (e) {}
+  return structuredClone(DEFAULTS);
+}
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+function currentAge() {
+  if (state.ageMode === 'dob' && state.dob) {
+    const d = new Date(state.dob);
+    if (!isNaN(d)) return Math.max(0, (NOW - d) / (365.25 * 864e5));
+  }
+  return +state.age;
+}
+
+/* ---------------- core simulation (monthly) ---------------- */
+// monthly amount to draw from corpus (before tax gross-up) in month m after retirement
+function netNeed(p, m, retireMonth) {
+  const w = p.withdrawal * Math.pow(1 + p.inflation / 100, Math.floor((p.inflateWithdrawal ? m : retireMonth) / 12));
+  const inc = p.inflatePension ? p.pension * Math.pow(1 + p.pensionInfl / 100, Math.floor(m / 12)) : p.pension;
+  return Math.max(0, w - inc);
+}
+
+function simulate(p) {
+  const startAge = p.currentAge;
+  const months = Math.max(0, Math.round((p.endAge - startAge) * 12));
+  const retireMonth = Math.max(0, Math.round((p.retireAge - startAge) * 12));
+  const preR = Math.pow(1 + p.cagr / 100, 1 / 12) - 1;
+  const postR = Math.pow(1 + p.postCagr / 100, 1 / 12) - 1;
+  const inf = p.inflation / 100;
+  const taxGross = 1 / (1 - Math.min(p.tax, 90) / 100);
+
+  // goals: month index -> amounts (future value)
+  const goalMap = {};
+  for (const g of p.goals) {
+    if (!(g.cost > 0)) continue;
+    const m = Math.round((g.age - startAge) * 12);
+    if (m < 0 || m >= months) continue;
+    const fv = g.cost * Math.pow(1 + (g.infl ?? p.inflation) / 100, m / 12);
+    (goalMap[m] ||= []).push({ name: g.name, fv });
+  }
+
+  // loans amortise monthly; EMIs before retirement come from salary, after retirement from corpus
+  const loanEmi = new Float64Array(months);
+  let loanPayoff = 0, debtFreeMonth = 0;
+  for (const l of p.loans) {
+    let L = l.amount;
+    const lr = l.rate / 1200;
+    for (let m = 0; m < months && L > 0.5; m++) {
+      if (p.payoffLoans && m === retireMonth) { loanPayoff += L; L = 0; debtFreeMonth = Math.max(debtFreeMonth, m); break; }
+      const pay = Math.min(l.emi, L * (1 + lr));
+      L = L * (1 + lr) - pay;
+      if (m >= retireMonth) loanEmi[m] += pay;
+      debtFreeMonth = Math.max(debtFreeMonth, m + 1);
+    }
+    if (L > 0.5) debtFreeMonth = Infinity;
+  }
+
+  let bal = p.corpus, invested = p.corpus, depletedAt = null;
+  let corpusAtRetire = retireMonth === 0 ? bal : null;
+  const years = [];
+  let yr = null;
+  let totalGoals = 0, totalWithdrawn = 0, goalShortfall = 0, totalLoans = 0;
+
+  for (let m = 0; m < months; m++) {
+    const yIdx = Math.floor(m / 12);
+    if (m % 12 === 0) {
+      yr = { idx: yIdx, age: startAge + yIdx, year: THIS_YEAR + yIdx, open: bal, sip: 0, growth: 0,
+             goals: 0, goalNames: [], withdraw: 0, loans: 0, close: 0, real: 0, invested: 0, phase: m >= retireMonth ? 'Retired' : 'Working' };
+      years.push(yr);
+    }
+    // goals at start of month
+    if (goalMap[m]) for (const g of goalMap[m]) {
+      const need = g.fv * taxGross;
+      const paid = Math.min(need, Math.max(bal, 0));
+      if (paid < need) goalShortfall += need - paid;
+      bal -= paid; yr.goals += paid; totalGoals += paid; yr.goalNames.push(g.name);
+    }
+    if (m < retireMonth) {
+      const sip = p.sip * Math.pow(1 + p.stepUp / 100, yIdx);
+      bal += sip; yr.sip += sip; invested += sip;
+      const g = bal * preR; bal += g; yr.growth += g;
+    } else {
+      const loanNeed = (loanEmi[m] + (m === retireMonth ? loanPayoff : 0)) * taxGross;
+      const loanPaid = Math.min(loanNeed, Math.max(bal, 0));
+      bal -= loanPaid; yr.loans += loanPaid; totalLoans += loanPaid;
+      const need = netNeed(p, m, retireMonth);
+      const draw = Math.min(need * taxGross, Math.max(bal, 0));
+      bal -= draw; yr.withdraw += draw; totalWithdrawn += draw;
+      if ((draw < need * taxGross - 1 || loanPaid < loanNeed - 1) && depletedAt === null) depletedAt = startAge + m / 12;
+      const g = bal * postR; bal += g; yr.growth += g;
+    }
+    if (m + 1 === retireMonth) corpusAtRetire = bal;
+    yr.close = bal;
+    yr.invested = invested;
+    yr.real = bal / Math.pow(1 + inf, (m + 1) / 12);
+  }
+  if (corpusAtRetire === null) corpusAtRetire = bal;
+
+  // corpus needed at retirement = PV (at retirement) of all post-retirement withdrawals at post CAGR
+  let required = 0;
+  for (let m = retireMonth; m < months; m++) {
+    const need = (netNeed(p, m, retireMonth) + loanEmi[m] + (m === retireMonth ? loanPayoff : 0)) * taxGross;
+    required += need / Math.pow(1 + postR, m - retireMonth);
+  }
+  for (const k in goalMap) if (+k >= retireMonth) for (const g of goalMap[k]) required += g.fv * taxGross / Math.pow(1 + postR, +k - retireMonth);
+
+  return { years, finalBal: bal, corpusAtRetire, invested, depletedAt, totalGoals, totalWithdrawn, goalShortfall, required,
+           totalLoans, loanPayoff, debtFreeAge: debtFreeMonth === Infinity ? null : startAge + debtFreeMonth / 12,
+           retireMonth, months, success: depletedAt === null && goalShortfall < 1 };
+}
+
+function params(overrides = {}) {
+  return {
+    currentAge: currentAge(), retireAge: +state.retireAge, endAge: +state.endAge,
+    corpus: +state.corpus || 0, sip: +state.sip || 0, stepUp: +state.stepUp || 0,
+    cagr: +state.cagr, postCagr: +state.postCagr, inflation: +state.inflation, tax: +state.tax || 0,
+    withdrawal: +state.withdrawal || 0, inflateWithdrawal: !!state.inflateWithdrawal, pension: +state.pension || 0,
+    inflatePension: !!state.inflatePension, pensionInfl: +state.pensionInfl || 0,
+    goals: state.goals.map(g => ({ name: g.name, cost: +g.cost || 0, age: +g.age, infl: g.infl === '' || g.infl == null ? undefined : +g.infl })),
+    loans: state.loans.map(l => ({ name: l.name, amount: +l.amount || 0, emi: +l.emi || 0, rate: +l.rate || 0 })),
+    payoffLoans: !!state.payoffLoans,
+    ...overrides,
+  };
+}
+
+// binary search helper: find smallest x in [lo,hi] such that fn(x) is true (fn monotonic)
+function solve(fn, lo, hi, iters = 40) {
+  if (!fn(hi)) return null;
+  for (let i = 0; i < iters; i++) { const mid = (lo + hi) / 2; fn(mid) ? hi = mid : lo = mid; }
+  return hi;
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  const p = params();
+  if (p.retireAge <= p.currentAge) p.retireAge = Math.ceil(p.currentAge);
+  if (p.endAge <= p.retireAge) p.endAge = p.retireAge + 1;
+  const r = simulate(p);
+  lastResult = { p, r };
+
+  // Solvers
+  const reqSip = solve(x => simulate({ ...p, sip: x }).success, 0, Math.max(1e7, p.sip * 50));
+  const maxWithdraw = solve(x => !simulate({ ...p, withdrawal: x }).success, 0, 1e8);
+  const earliestRetire = (() => {
+    for (let a = Math.ceil(p.currentAge) + 1; a < p.endAge; a++) if (simulate({ ...p, retireAge: a }).success) return a;
+    return null;
+  })();
+
+  const yrsToRetire = p.retireAge - p.currentAge;
+  const infF = Math.pow(1 + p.inflation / 100, yrsToRetire);
+  const firstWithdraw = netNeed(p, Math.round(yrsToRetire * 12), Math.round(yrsToRetire * 12));
+  const gap = r.required - r.corpusAtRetire;
+
+  // status
+  const st = $('status');
+  if (r.success) {
+    st.className = 'status ok';
+    st.innerHTML = `✅ <b>On track.</b> Your corpus lasts till age <b>${p.endAge}</b> and leaves <b>${inr(r.finalBal)}</b> (≈ ${inr(r.years.at(-1)?.real ?? 0)} in today's money).` +
+      (earliestRetire && earliestRetire < p.retireAge ? ` You could retire as early as <b>${earliestRetire}</b>.` : '');
+  } else {
+    st.className = 'status fail';
+    const dep = r.depletedAt ? `Money runs out at age <b>${r.depletedAt.toFixed(1)}</b>` : 'Some goals cannot be fully funded';
+    st.innerHTML = `⚠️ <b>Shortfall.</b> ${dep}. ` +
+      (reqSip != null ? `Increase starting SIP to <b>${inr(reqSip, false)}/month</b> (with ${p.stepUp}% step-up), ` : '') +
+      (maxWithdraw != null ? `or reduce withdrawal to <b>${inr(maxWithdraw, false)}/month</b> (today's ₹)` : '') +
+      (earliestRetire ? `, or retire at <b>${earliestRetire}</b>.` : '.');
+  }
+
+  // cards
+  const cards = [
+    ['Corpus at retirement', inr(r.corpusAtRetire), `Age ${p.retireAge} · ${THIS_YEAR + Math.round(yrsToRetire)} · ≈ ${inr(r.corpusAtRetire / infF)} today`],
+    ['Required corpus', inr(r.required), gap > 0 ? `<span class="bad">Gap ${inr(gap)}</span>` : `<span class="good">Surplus ${inr(-gap)}</span>`],
+    ['Corpus at age ' + p.endAge, `<span class="${r.finalBal > 0 ? 'good' : 'bad'}">${inr(r.finalBal)}</span>`, `≈ ${inr(r.years.at(-1)?.real ?? 0)} in today's ₹`],
+    ['Total invested', inr(r.invested), `Growth: ${inr(r.corpusAtRetire + sumPre(r, 'goals') - (r.invested))} till retirement`],
+    ['1st month withdrawal', inr(firstWithdraw), `Withdrawal minus other income, at age ${p.retireAge}`],
+    ['Required starting SIP', reqSip == null ? '—' : inr(reqSip), reqSip != null ? (reqSip <= p.sip ? '<span class="good">Current SIP is enough</span>' : `<span class="warn">+${inr(reqSip - p.sip)} vs current</span>`) : 'Not achievable'],
+    ['Sustainable withdrawal', maxWithdraw == null ? '—' : inr(maxWithdraw), 'Max monthly spend (today\'s ₹) incl. other income'],
+    ['Goals funded', inr(r.totalGoals), r.goalShortfall > 0 ? `<span class="bad">Unfunded ${inr(r.goalShortfall)}</span>` : `${p.goals.filter(g => g.cost > 0).length} goals`],
+  ];
+  const outstanding = p.loans.reduce((a, l) => a + l.amount, 0);
+  if (outstanding > 0) cards.push(['Liabilities', inr(outstanding),
+    (r.debtFreeAge == null ? '<span class="bad">EMI too low — loan never closes</span>' : `Debt-free at age ${r.debtFreeAge.toFixed(1)}`) +
+    (r.totalLoans ? ` · <span class="warn">${inr(r.totalLoans)} from corpus</span>` : '')]);
+  $('loansHint').innerHTML = outstanding > 0
+    ? `Net worth today: <b>${inr(p.corpus - outstanding)}</b>` + (r.loanPayoff ? ` · Payoff at retirement: <b>${inr(r.loanPayoff)}</b>` : '') +
+      '<br>EMIs before retirement are assumed paid from salary; EMIs after retirement are drawn from the corpus.'
+    : 'EMIs before retirement are assumed paid from salary; EMIs after retirement are drawn from the corpus.';
+  $('cards').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  renderTable(r, p);
+  renderChart(r, p);
+  renderSensitivity(p);
+  saveState();
+}
+function sumPre(r, key) { return r.years.filter(y => y.phase === 'Working').reduce((a, y) => a + y[key], 0); }
+
+function renderTable(r, p) {
+  const rows = r.years.map(y => {
+    const cls = (Math.floor(y.age) === Math.floor(p.retireAge) && y.phase === 'Retired' ? 'retire ' : '') + (y.close <= 0 ? 'depleted' : '');
+    return `<tr class="${cls}"><td>${y.year}</td><td>${Math.floor(y.age)} <span class="muted">${y.phase === 'Retired' ? '🏖️' : '💼'}</span></td>
+      <td>${inr(y.open)}</td><td>${y.sip ? inr(y.sip) : '—'}</td><td>${inr(y.growth)}</td>
+      <td title="${y.goalNames.join(', ')}">${y.goals ? inr(y.goals) + ' <span class="muted">' + y.goalNames.join(', ') + '</span>' : '—'}</td>
+      <td>${y.loans ? inr(y.loans) : '—'}</td><td>${y.withdraw ? inr(y.withdraw) : '—'}</td><td><b>${inr(y.close)}</b></td><td class="muted">${inr(y.real)}</td></tr>`;
+  }).join('');
+  $('table').innerHTML = `<thead><tr><th>Year</th><th>Age</th><th>Opening</th><th>SIP (yr)</th><th>Growth</th><th>Goals</th><th>Loans</th><th>Withdrawals</th><th>Closing</th><th>Today's ₹</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderChart(r, p) {
+  if (typeof Chart === 'undefined') { $('chart').parentElement.innerHTML = '<p class="muted">Chart library could not load (offline?). Table below has all data.</p>'; return; }
+  const labels = r.years.map(y => Math.floor(y.age));
+  const toL = v => +(v / 1e5).toFixed(2);
+  let cfg;
+  const tick = { color: '#94a3b8' }, grid = { color: 'rgba(148,163,184,.12)' };
+  const yAxis = { ticks: { ...tick, callback: v => v >= 100 ? (v / 100).toFixed(1) + ' Cr' : v + ' L' }, grid };
+  const xAxis = { ticks: tick, grid, title: { display: true, text: 'Age', color: '#94a3b8' } };
+  const tooltip = { callbacks: { label: c => `${c.dataset.label}: ${inr(c.raw * 1e5)}` } };
+
+  if (currentChart === 'corpus') {
+    const ds = [{ label: 'Corpus (nominal)', data: r.years.map(y => toL(y.close)), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,.15)', fill: true, tension: .25, pointRadius: 0 }];
+    if ($('showReal').checked) ds.push({ label: "Corpus (today's ₹)", data: r.years.map(y => toL(y.real)), borderColor: '#a78bfa', borderDash: [5, 4], tension: .25, pointRadius: 0 });
+    ds.push({ label: 'Goal payouts', type: 'bar', data: r.years.map(y => y.goals ? toL(y.goals) : null), backgroundColor: '#f59e0b' });
+    cfg = { type: 'line', data: { labels, datasets: ds } };
+  } else if (currentChart === 'flows') {
+    cfg = { type: 'bar', data: { labels, datasets: [
+      { label: 'SIP', data: r.years.map(y => toL(y.sip)), backgroundColor: '#22c55e', stack: 's' },
+      { label: 'Growth', data: r.years.map(y => toL(y.growth)), backgroundColor: '#38bdf8', stack: 's' },
+      { label: 'Withdrawals', data: r.years.map(y => -toL(y.withdraw)), backgroundColor: '#ef4444', stack: 's' },
+      { label: 'Goals', data: r.years.map(y => -toL(y.goals)), backgroundColor: '#f59e0b', stack: 's' },
+      { label: 'Loans', data: r.years.map(y => -toL(y.loans)), backgroundColor: '#a78bfa', stack: 's' },
+    ] } };
+    tooltip.callbacks.label = c => `${c.dataset.label}: ${inr(Math.abs(c.raw) * 1e5)}`;
+  } else {
+    const pre = r.years.filter(y => y.phase === 'Working');
+    cfg = { type: 'line', data: { labels: pre.map(y => Math.floor(y.age)), datasets: [
+      { label: 'Amount invested', data: pre.map(y => toL(y.invested)), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.3)', fill: 'origin', pointRadius: 0 },
+      { label: 'Corpus value', data: pre.map(y => toL(y.close)), borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,.2)', fill: '-1', pointRadius: 0 },
+    ] } };
+  }
+  cfg.options = { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { labels: { color: '#e2e8f0' } }, tooltip },
+    scales: { x: { ...xAxis, stacked: currentChart === 'flows' }, y: { ...yAxis, stacked: currentChart === 'flows' } } };
+  if (chart) chart.destroy();
+  chart = new Chart($('chart'), cfg);
+}
+
+function renderSensitivity(p) {
+  const deltas = [-3, -2, -1, 0, 1, 2, 3];
+  const infls = [p.inflation - 1, p.inflation, p.inflation + 1, p.inflation + 2].filter(x => x >= 0);
+  let html = `<thead><tr><th>Inflation ↓ / CAGR →</th>${deltas.map(d => `<th>${(p.cagr + d).toFixed(1)}% / ${(p.postCagr + d).toFixed(1)}%</th>`).join('')}</tr></thead><tbody>`;
+  for (const inf of infls) {
+    html += `<tr><th>${inf.toFixed(1)}%</th>`;
+    for (const d of deltas) {
+      const s = simulate({ ...p, cagr: p.cagr + d, postCagr: Math.max(0, p.postCagr + d), inflation: inf });
+      const isBase = d === 0 && inf === p.inflation;
+      const txt = s.success ? inr(s.finalBal) : `runs out @${s.depletedAt ? s.depletedAt.toFixed(0) : '—'}`;
+      html += `<td class="cell ${s.success ? 'good' : 'bad'}" style="${isBase ? 'outline:2px solid #38bdf8' : ''}">${txt}</td>`;
+    }
+    html += '</tr>';
+  }
+  $('sens').innerHTML = html + '</tbody>';
+}
+
+/* ---------------- inputs binding ---------------- */
+const simpleFields = ['age', 'dob', 'retireAge', 'endAge', 'corpus', 'sip', 'stepUp', 'cagr', 'postCagr', 'inflation', 'tax', 'withdrawal', 'pension', 'pensionInfl'];
+const labels = { age: v => v + ' yrs', retireAge: v => v + ' yrs', endAge: v => v + ' yrs', cagr: v => v + '%', postCagr: v => v + '%', inflation: v => v + '%' };
+
+function syncInputs() {
+  for (const f of simpleFields) $(f).value = state[f];
+  $('inflateWithdrawal').checked = state.inflateWithdrawal;
+  $('inflatePension').checked = state.inflatePension;
+  $('payoffLoans').checked = state.payoffLoans;
+  $('modeAge').classList.toggle('active', state.ageMode === 'age');
+  $('modeDob').classList.toggle('active', state.ageMode === 'dob');
+  $('ageField').style.display = state.ageMode === 'age' ? '' : 'none';
+  $('dobField').style.display = state.ageMode === 'dob' ? '' : 'none';
+  updateLabels();
+  renderGoals();
+  renderLoans();
+}
+function updateLabels() {
+  for (const k in labels) $(k + 'Val').textContent = labels[k](state[k]);
+  const ca = currentAge();
+  $('dobHint').textContent = state.dob ? `Current age: ${ca.toFixed(1)} yrs` : '';
+  $('retireYearHint').textContent = `Retire in ${Math.max(0, state.retireAge - ca).toFixed(1)} yrs · year ${THIS_YEAR + Math.round(state.retireAge - ca)}`;
+  $('corpusHint').textContent = inr(+state.corpus || 0);
+  const w = +state.withdrawal || 0;
+  const yrs = Math.max(0, state.retireAge - ca);
+  const fw = w * Math.pow(1 + (+state.inflation || 0) / 100, yrs);
+  $('withdrawalHint').innerHTML = `${inr(w, false)}/month ≈ ${inr(w * 12)}/year in today's money<br>` +
+    `<span style="color:var(--warn)">At retirement (age ${state.retireAge}, ${THIS_YEAR + Math.round(yrs)}): <b>${inr(fw, false)}/month</b> ≈ ${inr(fw * 12)}/year</span> <span>@ ${state.inflation}% inflation for ${yrs.toFixed(1)} yrs</span>`;
+  const pn = +state.pension || 0;
+  $('pensionInflField').style.display = state.inflatePension ? '' : 'none';
+  $('pensionHint').innerHTML = 'Pension / rent / annuity — reduces the amount drawn from corpus.' +
+    (pn ? (state.inflatePension
+      ? `<br><span style="color:var(--warn)">At retirement: <b>${inr(pn * Math.pow(1 + (+state.pensionInfl || 0) / 100, Math.floor(yrs)), false)}/month</b></span> <span>@ ${state.pensionInfl || 0}% growth/yr</span>`
+      : `<br><span>Fixed at ${inr(pn, false)}/month (no inflation increase)</span>`) : '');
+}
+
+let timer;
+function onChange() { updateLabels(); clearTimeout(timer); timer = setTimeout(render, 60); }
+
+for (const f of simpleFields) $(f).addEventListener('input', e => {
+  state[f] = e.target.type === 'date' ? e.target.value : e.target.value === '' ? '' : +e.target.value;
+  if (f === 'retireAge' && state.endAge <= state.retireAge) { state.endAge = state.retireAge + 1; $('endAge').value = state.endAge; }
+  if (f === 'endAge' && state.endAge <= state.retireAge) { state.retireAge = state.endAge - 1; $('retireAge').value = state.retireAge; }
+  onChange();
+});
+$('inflateWithdrawal').addEventListener('change', e => { state.inflateWithdrawal = e.target.checked; onChange(); });
+$('inflatePension').addEventListener('change', e => { state.inflatePension = e.target.checked; onChange(); });
+$('payoffLoans').addEventListener('change', e => { state.payoffLoans = e.target.checked; onChange(); });
+$('showReal').addEventListener('change', () => renderChart(lastResult.r, lastResult.p));
+$('modeAge').onclick = () => { state.ageMode = 'age'; syncInputs(); render(); };
+$('modeDob').onclick = () => {
+  state.ageMode = 'dob';
+  if (!state.dob) { const d = new Date(NOW); d.setFullYear(d.getFullYear() - Math.round(state.age)); state.dob = d.toISOString().slice(0, 10); }
+  syncInputs(); render();
+};
+
+/* ---------------- goals ---------------- */
+function renderGoals() {
+  $('goals').innerHTML = state.goals.map((g, i) => `
+    <div class="goal" data-i="${i}">
+      <input type="text" data-k="name" value="${(g.name || '').replace(/"/g, '&quot;')}" placeholder="Goal">
+      <input type="number" data-k="cost" value="${g.cost}" min="0" step="10000">
+      <input type="number" data-k="age" value="${g.age}" min="1" max="110">
+      <input type="number" data-k="infl" value="${g.infl ?? ''}" step="0.5" placeholder="${state.inflation}">
+      <button class="del" title="Remove">✕</button>
+    </div>`).join('');
+}
+$('goals').addEventListener('input', e => {
+  const row = e.target.closest('.goal'); if (!row) return;
+  const g = state.goals[+row.dataset.i], k = e.target.dataset.k;
+  g[k] = k === 'name' ? e.target.value : e.target.value === '' ? '' : +e.target.value;
+  onChange();
+});
+$('goals').addEventListener('click', e => {
+  if (!e.target.classList.contains('del')) return;
+  state.goals.splice(+e.target.closest('.goal').dataset.i, 1); renderGoals(); render();
+});
+function addGoal(name = 'New goal', cost = 500000, infl = '') {
+  state.goals.push({ name, cost, age: Math.min(Math.round(currentAge()) + 10, state.endAge - 1), infl });
+  renderGoals(); render();
+}
+$('addGoal').onclick = () => addGoal();
+$('goalPreset').onchange = e => {
+  if (!e.target.value) return;
+  const [n, c, i] = e.target.value.split('|'); addGoal(n, +c, +i); e.target.value = '';
+};
+
+/* ---------------- loans ---------------- */
+function renderLoans() {
+  $('loans').innerHTML = state.loans.map((l, i) => `
+    <div class="goal" data-i="${i}">
+      <input type="text" data-k="name" value="${(l.name || '').replace(/"/g, '&quot;')}" placeholder="Loan">
+      <input type="number" data-k="amount" value="${l.amount}" min="0" step="10000">
+      <input type="number" data-k="emi" value="${l.emi}" min="0" step="1000">
+      <input type="number" data-k="rate" value="${l.rate}" min="0" step="0.1">
+      <button class="del" title="Remove">✕</button>
+    </div>`).join('');
+}
+$('loans').addEventListener('input', e => {
+  const row = e.target.closest('.goal'); if (!row) return;
+  const l = state.loans[+row.dataset.i], k = e.target.dataset.k;
+  l[k] = k === 'name' ? e.target.value : e.target.value === '' ? '' : +e.target.value;
+  onChange();
+});
+$('loans').addEventListener('click', e => {
+  if (!e.target.classList.contains('del')) return;
+  state.loans.splice(+e.target.closest('.goal').dataset.i, 1); renderLoans(); render();
+});
+$('addLoan').onclick = () => { state.loans.push({ name: 'Home loan', amount: 3000000, emi: 30000, rate: 8.5 }); renderLoans(); render(); };
+
+/* ---------------- toolbar ---------------- */
+document.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-chart]').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); currentChart = b.dataset.chart; renderChart(lastResult.r, lastResult.p);
+});
+$('btnReset').onclick = () => { if (confirm('Reset all inputs to defaults?')) { state = structuredClone(DEFAULTS); history.replaceState(null, '', location.pathname); syncInputs(); render(); } };
+$('btnShare').onclick = async () => {
+  const url = location.href.split('#')[0] + '#' + btoa(encodeURIComponent(JSON.stringify(state)));
+  history.replaceState(null, '', url);
+  try { await navigator.clipboard.writeText(url); alert('Share link copied to clipboard.'); } catch { prompt('Copy this link:', url); }
+};
+$('btnCsv').onclick = () => {
+  const { r } = lastResult;
+  const head = ['Year', 'Age', 'Phase', 'Opening', 'SIP', 'Growth', 'Goals', 'Goal names', 'Loans', 'Withdrawals', 'Closing', "Closing (today's value)"];
+  const lines = [head.join(',')].concat(r.years.map(y => [y.year, Math.floor(y.age), y.phase, y.open, y.sip, y.growth, y.goals, `"${y.goalNames.join('; ')}"`, y.loans, y.withdraw, y.close, y.real]
+    .map(v => typeof v === 'number' ? Math.round(v) : v).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = 'retirement-projection.csv'; a.click();
+};
+
+syncInputs();
+render();
+</script>
+</body>
+</html>

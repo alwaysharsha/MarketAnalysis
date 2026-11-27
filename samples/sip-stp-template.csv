@@ -1,0 +1,7 @@
+Type,From fund,To fund,Amount,Frequency,Next date,Status,Step up
+SIP,,Parag Parikh Flexi Cap Fund,15000,Monthly,2026-12-05,Active,10% yearly
+SIP,,Axis Small Cap Fund,10000,Monthly,2026-12-10,Active,
+SIP,,Quant Quantamental Fund,5000,Monthly,2026-12-15,Active,
+SIP,,HDFC Flexi Cap Fund,10000,Monthly,2026-12-06,Active,
+STP,HDFC Liquid Fund,Motilal Oswal S&P 500 Index Fund,10000,Weekly,2026-11-20,Active,
+STP,Nippon India Large Cap Fund,UTI Gold ETF Fund of Fund,5000,15-days,2026-11-28,Active,

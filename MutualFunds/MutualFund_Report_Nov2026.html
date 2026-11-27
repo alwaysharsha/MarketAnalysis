@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mutual Fund Portfolio Review &amp; Recommendations — November 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy:#0b2545; --blue:#13315c; --accent:#1f7a8c; --light:#eef4f8; --green:#1b7f3b;
+    --red:#b23a48; --amber:#c77d00; --grey:#5c6b7a; --border:#d5dee6;
+  }
+  * { box-sizing:border-box; }
+  body { font-family:"Segoe UI", Roboto, Arial, sans-serif; margin:0; background:#f7f9fb; color:#1d2733; line-height:1.55; }
+  header { background:linear-gradient(120deg,var(--navy),var(--accent)); color:#fff; padding:36px 48px; }
+  header h1 { margin:0 0 6px; font-size:30px; }
+  header p { margin:2px 0; opacity:.9; }
+  main { max-width:1200px; margin:0 auto; padding:24px 32px 60px; }
+  nav.toc { background:#fff; border:1px solid var(--border); border-radius:8px; padding:16px 24px; margin:20px 0; }
+  nav.toc ol { columns:2; margin:6px 0; }
+  nav.toc a { color:var(--blue); text-decoration:none; }
+  section { background:#fff; border:1px solid var(--border); border-radius:8px; padding:22px 28px; margin:22px 0; }
+  h2 { color:var(--navy); border-bottom:3px solid var(--accent); padding-bottom:6px; margin-top:0; }
+  h3 { color:var(--blue); margin-top:26px; }
+  h4 { margin:18px 0 6px; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; margin:12px 0 18px; font-size:13.5px; }
+  th, td { border:1px solid var(--border); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:var(--blue); color:#fff; font-weight:600; }
+  tr:nth-child(even) td { background:#f6f9fb; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .pos { color:var(--green); font-weight:600; }
+  .neg { color:var(--red); font-weight:600; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:12px; font-size:12px; font-weight:600; color:#fff; }
+  .buy { background:var(--green); } .hold { background:var(--accent); } .exit { background:var(--red); }
+  .trim { background:var(--amber); } .watch { background:var(--grey); }
+  .ov { display:inline-block; min-width:58px; text-align:center; padding:2px 8px; border-radius:12px; font-weight:700; color:#fff; }
+  .ov-low { background:var(--green); } .ov-mod { background:var(--accent); } .ov-high { background:var(--amber); } .ov-vhigh { background:var(--red); }
+  .ovbar { position:relative; height:14px; background:#e8eef3; border-radius:3px; min-width:140px; }
+  .ovbar span { position:absolute; left:0; top:0; height:100%; border-radius:3px; }
+  .ovbar i { position:absolute; left:50%; top:-3px; bottom:-3px; border-left:2px dashed var(--red); }
+  .callout { border-left:5px solid var(--accent); background:var(--light); padding:12px 16px; margin:14px 0; border-radius:4px; }
+  .warn { border-left-color:var(--amber); background:#fff7e6; }
+  .alert { border-left-color:var(--red); background:#fdeef0; }
+  .good { border-left-color:var(--green); background:#eaf6ee; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .kpi { background:var(--light); border-radius:8px; padding:14px 16px; border:1px solid var(--border); }
+  .kpi .v { font-size:24px; font-weight:700; color:var(--navy); }
+  .kpi .l { font-size:12.5px; color:var(--grey); text-transform:uppercase; letter-spacing:.4px; }
+  .bar-row { display:grid; grid-template-columns:150px 1fr 70px; align-items:center; gap:10px; margin:6px 0; font-size:13.5px; }
+  .bar { position:relative; height:20px; background:#e8eef3; border-radius:4px; overflow:hidden; }
+  .bar span { position:absolute; top:0; left:0; height:100%; }
+  .bar .cur { background:var(--accent); opacity:.85; }
+  .bar .tgt { background:transparent; border-right:3px solid var(--red); }
+  .legend span { display:inline-block; margin-right:18px; font-size:12.5px; }
+  .sw { display:inline-block; width:12px; height:12px; vertical-align:middle; margin-right:5px; border-radius:2px; }
+  .pick { border:1px solid var(--border); border-radius:8px; padding:12px 16px; margin:10px 0; background:#fcfdfe; }
+  .pick h4 { margin-top:0; }
+  .small { font-size:12.5px; color:var(--grey); }
+  tr.mgr-new td { background:#fdeef0 !important; }
+  footer { text-align:center; font-size:12px; color:var(--grey); padding:20px; }
+  ul.tight li { margin:3px 0; }
+  .chart-box { position:relative; height:340px; margin:10px 0 6px; }
+  .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(480px,100%),1fr)); gap:18px; }
+  .chart-card { border:1px solid var(--border); border-radius:8px; padding:12px 16px; background:#fcfdfe; min-width:0; }
+  .chart-card h4 { margin:0 0 4px; }
+  .sig { display:inline-block; padding:2px 8px; border-radius:12px; font-size:12px; font-weight:700; }
+  .sig-g { background:#eaf6ee; color:var(--green); } .sig-a { background:#fff7e6; color:var(--amber); } .sig-r { background:#fdeef0; color:var(--red); }
+  @media print { body { background:#fff; } section { break-inside:avoid; } header { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mutual Fund Portfolio Review &amp; Category Recommendations</h1>
+  <p><strong>Report #1 (Baseline) · Rev. 4</strong> &nbsp;|&nbsp; Report date: 09 Nov 2026 (Rev. 2 10 Nov: fund manager review; Rev. 3 13 Nov: ≥2-year track-record rule, 31 Oct portfolios, 12 Nov NAVs; <strong>Rev. 4 14 Nov: market-indicator charts, rebalancing rules, new Guidance notes</strong>) &nbsp;|&nbsp; Portfolio snapshot: Oct 2026 (SnapshotOct2026.png) &nbsp;|&nbsp; Fund data as of 11–12 Nov 2026 (AMFI NAV via mfanalyser.com); holdings as filed 31 Oct 2026 unless stated</p>
+  <p>Investor profile: <strong>Aggressive</strong>, long horizon (8+ years for small-cap money) &nbsp;|&nbsp; Plan type: Direct-Growth</p>
+</header>
+
+<main>
+
+<nav class="toc">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#exec">Executive summary (incl. what changed in Rev. 4)</a></li>
+    <li><a href="#alloc">Target allocation (aggressive profile)</a></li>
+    <li><a href="#market">Market conditions — Nov 2026</a> (incl. <a href="#charts">indicator charts</a>)</li>
+    <li><a href="#current">Current portfolio diagnosis (Oct 2026)</a></li>
+    <li><a href="#method">Selection methodology</a></li>
+    <li><a href="#overlap">Holding overlap review (% overlap per pair)</a></li>
+    <li><a href="#picks">Category recommendations (2 funds each) &amp; fund manager review</a></li>
+    <li><a href="#sif">Specialized Investment Funds (SIF)</a></li>
+    <li><a href="#model">Target model portfolio &amp; SIP split</a></li>
+    <li><a href="#transition">Transition plan (tax-aware)</a></li>
+    <li><a href="#rebal">Rebalancing rules</a></li>
+    <li><a href="#mom">Month-on-month review framework</a></li>
+    <li><a href="#risks">Risks &amp; what would change the view</a></li>
+    <li><a href="#sources">Sources, assumptions &amp; disclaimer</a></li>
+  </ol>
+</nav>
+
+<!-- 1. EXEC SUMMARY -->
+<section id="exec">
+  <h2>1. Executive summary</h2>
+  <div class="grid">
+    <div class="kpi"><div class="l">Current value (Oct-26)</div><div class="v">₹23.26 L</div><div class="small">9 schemes</div></div>
+    <div class="kpi"><div class="l">Invested (approx.)</div><div class="v">₹21.03 L</div><div class="small">Defence FoF cost partly obscured in snapshot</div></div>
+    <div class="kpi"><div class="l">Unrealised gain</div><div class="v pos">≈ ₹2.23 L</div><div class="small">≈ 10.6% absolute</div></div>
+    <div class="kpi"><div class="l">Value-weighted XIRR</div><div class="v">≈ 6.1%</div><div class="small">vs ≈ 4.3% for the benchmarks (+1.8 pp)</div></div>
+  </div>
+
+  <h3>Overall assessment</h3>
+  <p>Your funds have beaten their benchmarks (+1.8 pp a year). The portfolio as a whole still falls short of the aggressive profile in four ways:</p>
+  <ol>
+    <li><strong>No gold and almost no US equity.</strong> Gold is 0%. US equity is about 4%, and all of it comes indirectly from Parag Parikh's foreign stocks. The target is about 30% for the two combined. Nothing in the portfolio protects you if the rupee falls.</li>
+    <li><strong>Too much large cap, too little mid cap.</strong> Looking through to the stocks the funds hold, large caps are about 50% and mid caps about 14%. The target is about 23% each. Parag Parikh Flexi Cap alone is 36% of the portfolio.</li>
+    <li><strong>14% is in thematic funds.</strong> Quant Quantamental (13.6%) and Groww Defence ETF FoF (0.7%) break your "no thematic" rule. The Defence FoF was bought near its peak (XIRR −17.5%), which is the "chasing what worked" mistake the guidance warns about.</li>
+    <li><strong>Too many small positions.</strong> Five schemes are each 1–5% of the portfolio (Helios, MO Value Index, UTI Momentum, Kotak L&amp;M, Defence FoF). They add complexity and overlap without changing returns much.</li>
+  </ol>
+
+  <h3>Key actions (what to do this month)</h3>
+  <table>
+    <tr><th>#</th><th>Action</th><th>Why</th></tr>
+    <tr><td>1</td><td><span class="tag exit">EXIT</span> Quant Quantamental, Groww Defence FoF, MO BSE Enhanced Value Index, UTI Nifty200 Momentum 30</td><td>Thematic or too small to matter. Losses on three of them offset gains elsewhere.</td></tr>
+    <tr><td>2</td><td><span class="tag exit">SWITCH</span> Nippon India Large Cap → HDFC Flexi Cap</td><td>HDFC Flexi Cap scores better on all four of your main risk parameters (alpha 5.5 vs 2.5, Sortino 1.22 vs 0.63, down capture 69% vs 87%, SD 13.3 vs 14.4). Nippon also overlaps 40.6% with HDFC Flexi Cap and 37.3% with PPFAS.</td></tr>
+    <tr><td>3</td><td><span class="tag trim">TRIM</span> Parag Parikh Flexi Cap (36% → ~12%) and Axis Small Cap (26% → 0% over 2 phases)</td><td>Removes concentration. Axis has delivered little alpha over 3 years (0.46%, information ratio −0.14).</td></tr>
+    <tr><td>4</td><td><span class="tag buy">ADD</span> Gold (15%) and US / global equity (15%), staggered over 3–6 months</td><td>Hedges rupee depreciation and gives you a reserve to sell and buy Indian equity in a deep correction.</td></tr>
+    <tr><td>5</td><td><span class="tag buy">ADD</span> Dedicated mid cap (HSBC Midcap + WhiteOak Capital Mid Cap) and new small cap pair (Bandhan + <strong>Motilal Oswal Small Cap</strong>)</td><td>Fixes the mid-cap shortfall. The new funds lead their categories on alpha, Sortino and down capture.</td></tr>
+    <tr><td>6</td><td><span class="tag hold">PACE</span> Deploy lump sums on the normal STP schedule; check Nifty PE, Fed balance sheet and MOVE index before each tranche (<a href="#rebal">Section 11</a>)</td><td>Today: PE 20.49 (fair), Fed balance sheet +2.7% YoY (no money printing), MOVE 98.8 (bond stress easing from 113.6). None of the three says speed up or stop.</td></tr>
+  </table>
+
+  <h3>What changed in Rev. 4 (14 Nov 2026)</h3>
+  <table>
+    <tr><th>Change</th><th>Detail</th><th>Effect on actions</th></tr>
+    <tr><td><strong>Indicator charts added</strong> (<a href="#charts">Section 3.1</a>)</td><td>Nifty 50 PE ratio, Nifty 50 vs trailing PE, Fed balance sheet (with year-on-year change) and MOVE index vs Nifty 50, as MutualFund.md now asks. A model-portfolio chart is added in Section 9.</td><td>Readings feed the new rebalancing overlay.</td></tr>
+    <tr><td><strong>Rebalancing section added</strong> (<a href="#rebal">Section 11</a>)</td><td>Bands, calendar, order of tools (SIP redirect → new money → tax-aware switches), the gold "crisis reserve" rule, and a valuation / liquidity / bond-volatility overlay.</td><td>Formalises the ±5 pp band that was only mentioned before.</td></tr>
+    <tr><td><strong>New Guidance notes reviewed</strong></td><td>Guidance now holds PowerUp.md plus two MetaCaps notes: <em>Alpha</em> (monthly Nifty/liquid-fund switching on Fed balance-sheet growth and Nifty PE) and <em>MOVE Index</em> (bond-market volatility above 100 has marked Nifty drawdowns, and its fall has marked rebounds).</td><td>Used only to set the <em>pace</em> of new money and crisis rebalancing, not to time the whole core in and out. See Section 11.3 for why.</td></tr>
+    <tr><td><span class="tag exit">EXCLUDED</span> ULIPs</td><td>The MetaCaps notes implement their strategy through zero-allocation-charge ULIPs (tax-free maturity under Sec 10(10D) up to ₹2.5 L premium a year). The Guidance point says <strong>"Don't suggest ULIPs"</strong>.</td><td>No ULIP is recommended. The useful logic is applied through MF STPs and rebalancing.</td></tr>
+    <tr><td>Market data refreshed to 13 Nov</td><td>Nifty 50 25,144 (−0.6% on the day, −2.8% over 1 year); 52-week range 22,180–26,373. PE 20.49, P/B 3.08, dividend yield 1.40%.</td><td>No change to fund picks, target allocation or SIP split.</td></tr>
+  </table>
+
+  <h3>What changed in Rev. 3 (13 Nov 2026)</h3>
+  <table>
+    <tr><th>Change</th><th>Detail</th><th>Effect on actions</th></tr>
+    <tr><td><strong>Track-record rule relaxed to ≥2 years</strong></td><td>MutualFund.md asks to consider funds active for the last 2 years onwards. Rev. 2 required ≥3 years. Funds launched up to ~Nov 2024 were re-screened.</td><td>Small-cap Pick 2 changes (below). Other categories unchanged.</td></tr>
+    <tr><td><span class="tag buy">NEW</span> Small cap Pick 2: <strong>Motilal Oswal Small Cap</strong> (2.9 yrs) replaces Invesco India Small Cap</td><td>Highest alpha in the category (9.10 vs 6.08), lower down capture (76% vs 80%), higher up capture (110% vs 102%), better IR (1.37 vs 0.91), far shallower max drawdown (−23.7% vs −37.7%) and worst rolling year (−8.0% vs −25.0%). Overlap with Bandhan 8.6%.</td><td>Invesco Small Cap becomes the alternate. Manager details for Motilal Small Cap were not available in the sources used: confirm on the factsheet before the first SIP.</td></tr>
+    <tr><td>Overlap re-measured on 31 Oct portfolios</td><td>Large 30.3% → 30.9%; mid 19.7% → 22.2%; multi-asset 16.8% → 17.0%. Small pair now 8.6%.</td><td>All pairs still well under the 50% gate.</td></tr>
+    <tr><td><span class="tag watch">FLAG</span> Parag Parikh Flexi Cap</td><td>31 Oct filing shows 13.3% cash &amp; equivalents and no separately classified foreign stocks. Industry disclosures show Alphabet holdings down ~₹11,744 cr across 11 schemes in October.</td><td>If PPFAS has cut its foreign stocks, the ~4% indirect US exposure assumed in Rev. 2 is gone. Confirm on the Oct factsheet; the US sleeve may need the full 15% from dedicated funds.</td></tr>
+    <tr><td>Market moved fast</td><td>Nifty 50 funds +13.2% in one month and +5.6% in a week (to 12 Nov). Gold funds −7.0% in a month; silver −17.7%.</td><td>Don't chase Indian equity: keep STP pace unchanged. Gold dip makes tranche 1 cheaper; keep the 3-tranche plan.</td></tr>
+    <tr><td>Correction</td><td>The short-term index columns in Rev. 2's market table were labelled YTD/3M/6M; the source's first column was actually 1-month. Replaced with the 12 Nov data.</td><td>None on recommendations.</td></tr>
+  </table>
+  <div class="callout alert"><strong>Fund manager changes (new in Rev. 2):</strong>
+    <ul class="tight">
+      <li><strong>HDFC Flexi Cap (Large-cap Pick 1): the fund is now run by a new sole manager, Amit Ganatra (tenure 0.7 yrs, since ~Feb 2026).</strong> Most of the 3-year alpha, Sortino and capture figures belong to the previous manager. Early evidence is good (calendar 2026 YTD +4.5% vs Nifty 50 funds −2.3%; 6M +11.4%; at a new high on 12 Nov), so it stays as Pick 1 <span class="tag watch">ON WATCH</span>, but deploy through a 3-month STP instead of a lump sum.</li>
+      <li><strong>HSBC Midcap (Mid-cap Pick 1): co-manager Dipan S. Parikh added in the last quarter (0.2 yrs, ~Sep 2026).</strong> Lead manager Cheenu Gupta (3.9 yrs) continues, so the style should hold. Monitor.</li>
+      <li>Alternates with last-quarter changes: Baroda BNP Paribas BAF (3 of 4 managers new) and HDFC BAF (new co-manager). Details in <a href="#managers">Section 7.0</a>.</li>
+    </ul>
+  </div>
+  <div class="callout good"><strong>Holding overlap check:</strong> every recommended pair is below the 50% gate. Measured overlap: large 30.9%, mid 22.2%, small 8.6%, multi-asset 17.0%, hybrid 33.6%. International is estimated at 10–20%. Gold is the one exception at about 100%, because every gold fund holds the same metal, so use one gold route. Details are in <a href="#overlap">Section 6</a>.</div>
+</section>
+
+<!-- 2. ALLOCATION -->
+<section id="alloc">
+  <h2>2. Target allocation — aggressive profile</h2>
+  <div class="callout warn">
+    <strong>The allocation in MutualFund.md needs interpreting.</strong> It lists 30% each for US Equity, Gold, Large, Mid and Small cap, which adds up to <strong>150%</strong>. This report reads it the way the PowerUp guidance describes it:
+    <em>"25–30 of every ₹100 goes to US equity + gold; the remaining 70 is split equally across large, mid and small."</em>
+    If you meant something else, change the targets in Section 9. The fund picks stay the same.
+  </div>
+  <table>
+    <tr><th>Sleeve</th><th class="num">Target %</th><th>Style (per guidance)</th><th>Why it's there</th></tr>
+    <tr><td>US / Global equity</td><td class="num">15%</td><td>Broad S&amp;P 500 now (tactical); Nasdaq-100 is the long-term core</td><td>Rupee depreciation hedge (~3% a year); exposure to themes India doesn't have</td></tr>
+    <tr><td>Gold</td><td class="num">15%</td><td>Gold ETF / ETF FoF (not physical or digital gold)</td><td>Crisis reserve to sell and buy equity in deep drawdowns; long-run returns similar to the Nifty</td></tr>
+    <tr><td>Large cap</td><td class="num">23.3%</td><td>Value-style flexi cap</td><td>Large-cap cycle is 3–3.5 years; buying expensive large caps rarely pays</td></tr>
+    <tr><td>Mid cap</td><td class="num">23.3%</td><td>Momentum / growth</td><td>Mid-cap cycle is 5–6 years; flows concentrate in about 150 stocks</td></tr>
+    <tr><td>Small cap</td><td class="num">23.3%</td><td>Growth, broad</td><td>Small-cap cycle is ~8 years; looking for multibaggers</td></tr>
+    <tr><td>Hybrid / Multi-asset</td><td class="num">0% (core)</td><td>Only for goals 1–3 years away</td><td>An aggressive core portfolio doesn't need them; picks are listed for goal-based money</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>100%</strong></td><td colspan="2">Rebalancing band: ±5 percentage points per sleeve</td></tr>
+  </table>
+</section>
+
+<!-- 3. MARKET -->
+<section id="market">
+  <h2>3. Market conditions — November 2026</h2>
+  <h3>Latest moves (index-fund NAV medians, to 12 Nov 2026)</h3>
+  <table>
+    <tr><th>Exposure</th><th class="num">1 week</th><th class="num">1 month</th><th class="num">YTD</th></tr>
+    <tr><td>Nifty 50</td><td class="num pos">+5.62%</td><td class="num pos">+13.19%</td><td class="num neg">−2.34%</td></tr>
+    <tr><td>Nifty Next 50</td><td class="num pos">+3.79%</td><td class="num pos">+7.55%</td><td class="num pos">+6.57%</td></tr>
+    <tr><td>Nifty Midcap 150</td><td class="num pos">+4.11%</td><td class="num pos">+5.35%</td><td class="num pos">+2.48%</td></tr>
+    <tr><td>Nifty Smallcap 250</td><td class="num pos">+3.47%</td><td class="num pos">+1.30%</td><td class="num pos">+7.91%</td></tr>
+    <tr><td>Nifty Bank</td><td class="num pos">+10.02%</td><td class="num pos">+12.00%</td><td class="num pos">+3.69%</td></tr>
+    <tr><td>Gold (gold funds)</td><td class="num neg">−3.11%</td><td class="num neg">−7.00%</td><td class="num pos">+2.27%</td></tr>
+    <tr><td>Silver (silver funds)</td><td class="num neg">−2.71%</td><td class="num neg">−17.73%</td><td class="num neg">−20.80%</td></tr>
+  </table>
+  <p class="small">Source: mfanalyser.com Market Brief, 12 Nov 2026 (medians of Direct-Growth index funds / FoFs; a proxy, not the exchange index).</p>
+
+  <h3>Longer-term scorecard (Total Return Index)</h3>
+  <table>
+    <tr><th>Index</th><th class="num">1Y</th><th class="num">3Y CAGR</th><th class="num">5Y CAGR</th></tr>
+    <tr><td>NIFTY 100 TRI (large)</td><td class="num neg">−6.82%</td><td class="num">7.47%</td><td class="num">6.95%</td></tr>
+    <tr><td>NIFTY 500 TRI (broad)</td><td class="num neg">−3.80%</td><td class="num">9.14%</td><td class="num">8.89%</td></tr>
+    <tr><td>NIFTY Midcap 150 TRI</td><td class="num pos">2.62%</td><td class="num">13.28%</td><td class="num">14.51%</td></tr>
+    <tr><td>NIFTY Smallcap 250 TRI</td><td class="num pos">4.86%</td><td class="num">13.51%</td><td class="num">14.17%</td></tr>
+    <tr><td>Gold (Invesco Gold ETF FoF, proxy)</td><td class="num pos">17.0%</td><td class="num pos">30.7%</td><td class="num pos">23.0%</td></tr>
+    <tr><td>US mega-cap (Mirae S&amp;P 500 Top 50 FoF, proxy)</td><td class="num pos">36.6%</td><td class="num pos">44.4%</td><td class="num pos">26.5%</td></tr>
+    <tr><td>Nasdaq-100 (Invesco EQQQ FoF, proxy)</td><td class="num pos">14.7%</td><td class="num pos">26.5%</td><td class="num">—</td></tr>
+  </table>
+  <p class="small">Benchmark TRI rows as published on mfanalyser fund pages (last refreshed ~06 Nov 2026); gold/US proxies from the Rev. 2 data pull.</p>
+
+  <h3>How we read the market</h3>
+  <ul class="tight">
+    <li><strong>A sharp relief rally is under way.</strong> Nifty 50 funds are up 13.2% in a month and 5.6% in a week, led by banks (+12% in a month). Large caps are still slightly negative YTD and negative over one year, with a 5-year CAGR of ~7%. After a long time correction, this is the kind of move that tempts investors to chase. The plan does not change: deploy on schedule through STPs.</li>
+    <li><strong>Small caps lagged the rally this month (+1.3%) but lead YTD (+7.9%).</strong> Mid caps are in between. Breadth was strong on 12 Nov (482 of 552 equity schemes up).</li>
+    <li><strong>Flows.</strong> FPIs bought about ₹45,960 cr in the week of 2–6 Nov 2026, but domestic selling offset ~53% of it. MSCI's November review adds Coforge, Meesho, LIC and Adani Green (effective after 30 Nov). HSBC Midcap holds Meesho (5.2%) and Coforge (4.1%); WhiteOak Mid Cap holds Coforge (3.1%). Inclusion is a one-off flow event, not an earnings change.</li>
+    <li><strong>Gold and silver have pulled back.</strong> Gold funds −7% and silver −17.7% in a month; disclosed gold holdings across schemes fell ~₹31,209 cr in October. For a strategic 15% sleeve this is a better entry, but keep to the 3-tranche plan rather than buying it all now.</li>
+    <li><strong>The US rally is narrow and driven by AI.</strong> Prefer broad S&amp;P 500 or global value/dividend funds over pure tech for fresh money, as the guidance suggests. Disclosed Alphabet holdings across Indian schemes fell ~₹11,744 cr in October.</li>
+    <li><strong>Macro.</strong> Oil fell about 8.7% in early November; Q2 FY27 earnings are mixed (Reliance record profit at lower margin, M&amp;M +25% profit, Tata Power record PAT). Banking and IT still look reasonable relative to history, which supports the value tilt in large caps.</li>
+    <li><strong>Possible tax change.</strong> News reports (4 Nov 2026) mention a proposal for tax-free switching between MF schemes. Don't delay rebalancing on the expectation; if it is notified, use it for Phase 2.</li>
+  </ul>
+  <div class="callout">
+    <strong>Stance:</strong> Neutral to positive on Indian equity over 3+ years; cautious after a 13% one-month rally. Overweight gold and global diversifiers relative to today's 0%. Invest lump sums through STPs over 3–6 months and don't accelerate them because of the rally.
+  </div>
+
+  <h3 id="charts">3.1 Market indicator dashboard: valuation, liquidity and bond volatility (new in Rev. 4)</h3>
+  <div class="grid">
+    <div class="kpi"><div class="l">Nifty 50 PE (TTM, 13 Nov)</div><div class="v">20.49</div><div class="small">1Y median 20.77 · 10Y median 23.21 · 8.5th percentile of 10 years · <span class="sig sig-g">FAIR / MILDLY CHEAP</span></div></div>
+    <div class="kpi"><div class="l">Fed balance sheet (11 Nov)</div><div class="v">$6.76 T</div><div class="small">+2.7% year on year (QE signal needs ≥ +25%) · <span class="sig sig-a">NEUTRAL LIQUIDITY</span></div></div>
+    <div class="kpi"><div class="l">MOVE index (13 Nov)</div><div class="v">98.8</div><div class="small">Peak 113.6 on 5 Oct; &gt;100 = stress, &gt;120 = danger · <span class="sig sig-a">EASING, NEAR 100</span></div></div>
+    <div class="kpi"><div class="l">Nifty 50 (13 Nov close)</div><div class="v">25,144</div><div class="small">1Y −2.8% · 5Y CAGR 6.8% · 52W 22,180–26,373 · P/B 3.08 · DY 1.40%</div></div>
+  </div>
+
+  <div class="chart-grid" style="margin-top:14px">
+    <div class="chart-card">
+      <h4>A. Nifty 50 PE ratio (2016 – Nov 2026)</h4>
+      <div class="chart-box"><canvas id="chPE"></canvas></div>
+      <p class="small">Bars: each year's min–max PE; line: yearly average; diamonds: year-end PE (2026 = 13 Nov). Dashed lines are the PE bands from the Guidance "Alpha" rule. <strong>Caution:</strong> NSE switched from standalone to consolidated earnings in April 2021, which lowered the reported PE by roughly 10–15%. Pre-2021 values (and the Alpha bands, which were built on that history) are not directly comparable with today's 20.49.</p>
+    </div>
+    <div class="chart-card">
+      <h4>B. Nifty 50 vs Nifty 50 PE ratio (trailing)</h4>
+      <div class="chart-box"><canvas id="chNiftyPE"></canvas></div>
+      <p class="small">Year-end Nifty level (left axis) vs year-end trailing PE (right axis). From 2016 to Nov 2026 the Nifty rose about 12.0% a year while implied earnings (Nifty ÷ PE: ~374 → ~1,227) rose about 12.8% a year (partly flattered by the 2021 consolidation switch). Since 2021 the market has been <strong>de-rating</strong>: prices kept rising slower than earnings, so PE fell from 37.9 to 20.5. Returns from here depend on earnings growth, not multiple expansion. 2025 year-end Nifty (~25,900) is derived from the YTD return and is approximate.</p>
+    </div>
+    <div class="chart-card">
+      <h4>C. Fed balance sheet (total assets) and year-on-year change</h4>
+      <div class="chart-box"><canvas id="chFed"></canvas></div>
+      <p class="small">Line: Fed total assets, US$ trillion (first Wednesday of each month, FRED WALCL). Bars: change vs 12 months earlier; the dashed line is the Guidance's +25% "money printing" trigger. It was crossed only in Apr 2020 – early 2021 (COVID QE), when the Nifty rallied despite a PE above 30. Quantitative tightening shrank the balance sheet from $8.97 T (2022) to $6.54 T (Dec 2025); it has grown slowly since (+2.7% YoY), which is <em>not</em> a QE signal.</p>
+    </div>
+    <div class="chart-card">
+      <h4>D. MOVE index vs Nifty 50 (Nov 2025 – Nov 2026)</h4>
+      <div class="chart-box"><canvas id="chMove"></canvas></div>
+      <p class="small">MOVE = implied volatility of US Treasuries (left axis); Nifty 50 (right axis). <strong>Event points, not a continuous series</strong> (dotted segments = no data in between, e.g. the Nifty's Mar 2026 low is not plotted): MOVE values are from CNBC (13 Nov close, 52-week high/low, 1M/3M/YTD/1Y returns) and the dated readings in the Guidance MOVE note; Nifty values are from screener.in (13 Nov) and the mfanalyser 1W/1M/YTD/1Y returns. Read the pattern, not the exact path: MOVE spiked above 100 in Mar 2026 (Middle-East war, peak ~115) and again in late Sep – early Oct 2026 (US 10Y yield to ~5.3%, peak 113.6), and the Nifty was around 22,350 in mid-October, close to its 52-week low of 22,180. As MOVE eased back towards 100, the Nifty rebounded ~13% in a month.</p>
+    </div>
+  </div>
+
+  <h3>3.2 What the indicators say together</h3>
+  <table>
+    <tr><th>Indicator</th><th>Reading (13 Nov 2026)</th><th>What it means (Guidance)</th><th>Effect on this plan</th></tr>
+    <tr><td>Fed balance sheet YoY</td><td class="num">+2.7%</td><td>Below the +25% "money printing" trigger, so liquidity doesn't override valuation. Decide on valuation.</td><td>No override. Don't run equity above target bands.</td></tr>
+    <tr><td>Nifty 50 PE</td><td class="num">20.49</td><td>Alpha rule band 18–23 (model: 50% Nifty / 50% liquid fund). Adjusting for the consolidated-earnings switch, the standalone-equivalent is about 23, right on the 23 line.</td><td>Fair value. Keep SIPs at 100%, keep lump-sum STPs on their normal schedule; no acceleration.</td></tr>
+    <tr><td>MOVE index</td><td class="num">98.8</td><td>Fell from 113.6 (5 Oct) to ~98–100. In the two earlier episodes (Apr 2025, Mar 2026) a decisive fall from above 100 preceded strong Nifty rebounds. It rose 6.5% in the last 5 days, so the fall isn't yet decisive.</td><td>Proceed with the Dec tranches. If MOVE closes above ~105 again before a tranche, hold that tranche in the liquid fund for up to a month.</td></tr>
+    <tr><td>Opinion in the Guidance note (not verified)</td><td>—</td><td>The MOVE note's author expects any rally to give way to a sharp fall if the US slips into recession around end-Nov / early-Dec 2026.</td><td>Already hedged by the 15% gold + 15% global sleeves and the crisis rule in Section 11.2. No pre-emptive selling.</td></tr>
+  </table>
+</section>
+
+<!-- 4. CURRENT PORTFOLIO -->
+<section id="current">
+  <h2>4. Current portfolio diagnosis (snapshot Oct 2026)</h2>
+  <table>
+    <tr><th>Fund</th><th>Sub-category</th><th class="num">Invested ₹</th><th class="num">Current ₹</th><th class="num">Gain ₹</th><th class="num">XIRR</th><th class="num">Bench XIRR</th><th class="num">% PF</th><th>Rank / Rating</th><th>Since</th><th>Verdict</th></tr>
+    <tr><td>Parag Parikh Flexi Cap</td><td>Flexi cap</td><td class="num">7,55,088</td><td class="num">8,39,092</td><td class="num pos">84,004</td><td class="num">6.14%</td><td class="num">6.02%</td><td class="num">36.07%</td><td>4 / IN_FORM</td><td>Aug-22</td><td><span class="tag trim">HOLD &amp; TRIM</span></td></tr>
+    <tr><td>Axis Small Cap</td><td>Small cap</td><td class="num">5,22,825</td><td class="num">6,02,792</td><td class="num pos">79,967</td><td class="num">8.53%</td><td class="num">4.91%</td><td class="num">25.91%</td><td>13 / ON_TRACK</td><td>Dec-22</td><td><span class="tag trim">RUN-DOWN</span></td></tr>
+    <tr><td>Quant Quantamental</td><td>Thematic (quant)</td><td class="num">2,82,966</td><td class="num">3,15,440</td><td class="num pos">32,474</td><td class="num">5.54%</td><td class="num">3.94%</td><td class="num">13.56%</td><td>1 / IN_FORM</td><td>Feb-24</td><td><span class="tag exit">EXIT</span></td></tr>
+    <tr><td>Nippon India Large Cap</td><td>Large cap</td><td class="num">2,18,287</td><td class="num">2,44,921</td><td class="num pos">26,634</td><td class="num">5.96%</td><td class="num">4.89%</td><td class="num">10.53%</td><td>3 / IN_FORM</td><td>Sep-23</td><td><span class="tag exit">SWITCH</span></td></tr>
+    <tr><td>Helios Flexi Cap</td><td>Flexi cap</td><td class="num">1,17,994</td><td class="num">1,26,451</td><td class="num pos">8,457</td><td class="num">10.09%</td><td class="num">1.84%</td><td class="num">5.44%</td><td>3 / IN_FORM</td><td>Oct-25</td><td><span class="tag watch">STOP SIP, EXIT PH-2</span></td></tr>
+    <tr><td>UTI Nifty200 Momentum 30 Index</td><td>Index – momentum</td><td class="num">85,996</td><td class="num">79,032</td><td class="num neg">−6,964</td><td class="num neg">−4.55%</td><td class="num">−4.18%</td><td class="num">3.40%</td><td>3 / IN_FORM</td><td>Sep-24</td><td><span class="tag exit">EXIT</span></td></tr>
+    <tr><td>Kotak Large &amp; Mid Cap</td><td>Large &amp; mid</td><td class="num">70,997</td><td class="num">72,368</td><td class="num pos">1,371</td><td class="num">3.48%</td><td class="num">3.18%</td><td class="num">3.11%</td><td>8 / IN_FORM</td><td>Jan-26</td><td><span class="tag watch">STOP SIP, EXIT PH-2</span></td></tr>
+    <tr><td>MO BSE Enhanced Value Index</td><td>Index – value</td><td class="num">30,498</td><td class="num">29,344</td><td class="num neg">−1,154</td><td class="num neg">−7.88%</td><td class="num">−7.88%</td><td class="num">1.26%</td><td>— / IN_FORM</td><td>Feb-26</td><td><span class="tag exit">EXIT</span></td></tr>
+    <tr><td>Groww Nifty India Defence ETF FoF</td><td>Thematic (sector)</td><td class="num">≈18,499*</td><td class="num">16,776</td><td class="num neg">≈−1,700</td><td class="num neg">−17.48%</td><td class="num">−17.28%</td><td class="num">0.72%</td><td>—</td><td>Jun-26</td><td><span class="tag exit">EXIT</span></td></tr>
+    <tr><td colspan="2"><strong>Total</strong></td><td class="num"><strong>≈21,03,150</strong></td><td class="num"><strong>23,26,216</strong></td><td class="num pos"><strong>≈2,23,066</strong></td><td class="num"><strong>≈6.1%</strong></td><td class="num"><strong>≈4.3%</strong></td><td class="num">100%</td><td colspan="3" class="small">*A video overlay partly hides the Defence FoF's invested value; it is estimated from current value and XIRR.</td></tr>
+  </table>
+
+  <h3>Look-through exposure vs target (estimated)</h3>
+  <p class="small">Parag Parikh, Nippon Large Cap and Axis Small Cap are split using their 30 Sep 2026 AMFI-filed market-cap mix. Helios, Quantamental, Kotak L&amp;M and the index funds use typical category mixes.</p>
+  <div class="legend"><span><i class="sw" style="background:#1f7a8c"></i>Current</span><span><i class="sw" style="border-right:3px solid #b23a48;background:#e8eef3"></i>Target marker</span></div>
+  <div class="bar-row"><div>Large cap</div><div class="bar"><span class="cur" style="width:49.9%"></span><span class="tgt" style="width:23.3%"></span></div><div class="num">49.9% <span class="small">/23.3</span></div></div>
+  <div class="bar-row"><div>Mid cap</div><div class="bar"><span class="cur" style="width:14.4%"></span><span class="tgt" style="width:23.3%"></span></div><div class="num">14.4% <span class="small">/23.3</span></div></div>
+  <div class="bar-row"><div>Small cap</div><div class="bar"><span class="cur" style="width:24.9%"></span><span class="tgt" style="width:23.3%"></span></div><div class="num">24.9% <span class="small">/23.3</span></div></div>
+  <div class="bar-row"><div>US / Global</div><div class="bar"><span class="cur" style="width:4.3%"></span><span class="tgt" style="width:15%"></span></div><div class="num">4.3% <span class="small">/15</span></div></div>
+  <div class="bar-row"><div>Gold</div><div class="bar"><span class="cur" style="width:0%"></span><span class="tgt" style="width:15%"></span></div><div class="num">0.0% <span class="small">/15</span></div></div>
+  <div class="bar-row"><div>Cash / debt / REIT</div><div class="bar"><span class="cur" style="width:6.5%"></span><span class="tgt" style="width:0%"></span></div><div class="num">6.5% <span class="small">/0</span></div></div>
+
+  <h3>Diagnosis against the guidance</h3>
+  <table>
+    <tr><th>Check (from PowerUp guidance)</th><th>Status</th><th>Comment</th></tr>
+    <tr><td>Aligned to risk profile (aggressive, 8+ yrs)</td><td class="pos">Partly</td><td>Equity-heavy as expected, but the aggressive template's 25–30% in US equity + gold is missing.</td></tr>
+    <tr><td>Number of schemes (4–5 core ideal; 2 per category per your rule)</td><td class="neg">No</td><td>9 schemes, 5 of them under 6% each. Too many small positions.</td></tr>
+    <tr><td>AMC diversification</td><td class="pos">Yes</td><td>9 different AMCs. Concentration risk comes from one fund (PPFAS 36%), not one AMC.</td></tr>
+    <tr><td>Market-cap diversification (equal L/M/S)</td><td class="neg">No</td><td>About 50% large, 14% mid, 25% small.</td></tr>
+    <tr><td>Style diversification (Value L / Momentum M / Growth S)</td><td class="pos">Partly</td><td>Value in large (PPFAS) and growth/quality in small (Axis) are covered. There is no mid-cap momentum fund; momentum is only through a small index position.</td></tr>
+    <tr><td>No thematic / no chasing</td><td class="neg">No</td><td>Quantamental and Defence FoF (14.3%). The Defence FoF was bought after the sector rally.</td></tr>
+    <tr><td>Behaviour</td><td class="pos">Good</td><td>You have stayed invested through two flat years (2024–26). That is the clearest sign you really are an aggressive investor.</td></tr>
+  </table>
+</section>
+
+<!-- 5. METHOD -->
+<section id="method">
+  <h2>5. Selection methodology</h2>
+  <h3>Quantitative screen (per MutualFund.md)</h3>
+  <table>
+    <tr><th>Parameter</th><th>Preference</th><th>Measure used (3-year window unless stated)</th></tr>
+    <tr><td>Rolling return</td><td>Higher, more consistent</td><td>1-year rolling return over the fund's full history: median and worst; 5-year SIP XIRR</td></tr>
+    <tr><td>Alpha</td><td>Higher</td><td>Jensen's alpha vs the category benchmark TRI</td></tr>
+    <tr><td>Sortino ratio</td><td>Higher</td><td>Return per unit of downside volatility (risk-free rate 6.5%)</td></tr>
+    <tr><td>Standard deviation</td><td>Lower</td><td>Annualised volatility</td></tr>
+    <tr><td>Down capture</td><td>Lower</td><td>% of benchmark falls captured</td></tr>
+    <tr><td>Up capture</td><td>Higher</td><td>% of benchmark rises captured</td></tr>
+    <tr><td><em>Supporting</em></td><td></td><td>Information ratio, maximum drawdown, portfolio concentration, cash level</td></tr>
+  </table>
+  <h3>Qualitative filters</h3>
+  <ul class="tight">
+    <li><strong>True to label and style.</strong> Value in large cap, momentum/growth in mid cap, broad growth in small cap. Pseudo-large-cap flexi caps are avoided.</li>
+    <li><strong>Low overlap within each pair.</strong> Pairs differ in style and concentration and come from different AMCs where possible.</li>
+    <li><strong>No thematic or sectoral schemes</strong> (Quant "Quantamental" is classified SECTORAL_THEMATIC).</li>
+    <li><strong>Track record of 2 years or more (Rev. 3, per MutualFund.md).</strong> Every fund must have at least 24 months of NAV history, i.e. launched on or before ~Nov 2024. Funds with 2–3 years have their alpha, Sortino and capture ratios computed on the months available (23–35), so they are flagged <em>NEW</em> and held to a higher bar: they must beat the best ≥3-year fund on most parameters, not just one. Funds under 2 years (e.g. Helios Mid Cap 1.7 yrs, Abakkus, JioBlackRock, The Wealth Company, Capitalmind) stay on the watch-list until they reach 24 months.</li>
+    <li><strong>Manager tenure.</strong> Every pick and alternate has its managers listed in <a href="#managers">Section 7.0</a> (source: mfscreener.in, data as of 01 Nov 2026). Changes in the last quarter (tenure ≤ 0.3 yrs) are highlighted red; changes within 12 months amber. If the lead manager has under 3 years, the 3-year record is not theirs.</li>
+    <li><strong>Data source.</strong> mfanalyser.com, computed from AMFI NAVs to 11–12 Nov 2026, with holdings as filed on 31 Oct 2026 (Bandhan Small Cap and the hybrid pair: latest filing available, 30 Sep / 31 Jul 2026).</li>
+  </ul>
+  <div class="callout"><strong>Overlap gate (from MutualFund.md):</strong> a pair is only recommended if its <strong>holding overlap is below 50%</strong>, wherever the category makes that possible. Otherwise owning two funds doesn't diversify you. The overlap percentages in Section 6 are <em>measured</em>, not estimated. They come from the mfanalyser.com fund-comparison pages, using the full AMC-disclosed portfolios (31 Oct 2026 where filed).</div>
+</section>
+
+<!-- 6. OVERLAP REVIEW -->
+<section id="overlap">
+  <h2>6. Holding overlap review</h2>
+  <p><strong>How it is calculated:</strong> for every stock both funds hold (matched by ISIN), take the <em>smaller</em> of the two portfolio weights, then add these up across all common stocks. 100% means the two portfolios are identical; 0% means they share nothing. Example: if Fund A holds 6% in HDFC Bank and Fund B holds 8%, that stock adds 6% to the overlap.</p>
+  <p class="small">Interpretation bands (mfanalyser methodology): <span class="ov ov-low">&lt;30%</span> genuinely different bets · <span class="ov ov-mod">30–50%</span> normal for two equity funds · <span class="ov ov-high">50–70%</span> heavy, needs a reason · <span class="ov ov-vhigh">&gt;70%</span> effectively one fund. The dashed line on each bar marks the <strong>50% gate</strong>.</p>
+
+  <h3>6.1 Recommended pairs: all pass the &lt;50% gate</h3>
+  <table>
+    <tr><th>Category</th><th>Fund A</th><th>Fund B</th><th class="num">Overlap</th><th>vs 50% gate</th><th class="num">Common stocks</th><th>Biggest shared positions (A% / B%)</th><th>Verdict</th></tr>
+    <tr><td>Large cap</td><td>HDFC Flexi Cap</td><td>Parag Parikh Flexi Cap</td><td class="num"><span class="ov ov-mod">30.9%</span></td><td><div class="ovbar"><span style="width:30.9%;background:#1f7a8c"></span><i></i></div></td><td class="num">23</td><td>ICICI Bank 9.28/5.48 · HDFC Bank 5.79/7.49 · Kotak 3.75/4.86 · Axis 5.55/2.79 · Bharti 3.07/3.23 · HCL Tech 2.72/4.54</td><td class="pos">PASS</td></tr>
+    <tr><td>Mid cap</td><td>HSBC Midcap</td><td>WhiteOak Capital Mid Cap</td><td class="num"><span class="ov ov-low">22.2%</span></td><td><div class="ovbar"><span style="width:22.2%;background:#1b7f3b"></span><i></i></div></td><td class="num">34</td><td>Coforge 4.05/3.14 · Federal Bank 4.70/2.59 · Lenskart 5.04/1.81 · Persistent 2.66/1.54 · PB Fintech 1.37/1.48 · IPCA 1.75/1.29</td><td class="pos">PASS</td></tr>
+    <tr><td>Small cap</td><td>Bandhan Small Cap</td><td>Motilal Oswal Small Cap <span class="tag buy">NEW</span></td><td class="num"><span class="ov ov-low">8.6%</span></td><td><div class="ovbar"><span style="width:8.6%;background:#1b7f3b"></span><i></i></div></td><td class="num">19</td><td>Sky Gold 1.20/2.93 · Chola Fin Hold. 1.90/1.10 · eClerx 0.99/1.52 · Shaily Eng. 0.94/1.99 · ABREL 0.83/0.92 · DCB Bank 0.81/1.68</td><td class="pos">PASS (best)</td></tr>
+    <tr><td>Gold</td><td>Gold ETF</td><td>UTI Gold ETF FoF</td><td class="num"><span class="ov ov-vhigh">≈100%</span></td><td><div class="ovbar"><span style="width:100%;background:#b23a48"></span><i></i></div></td><td class="num">1 asset</td><td>Physical gold (same underlying)</td><td class="neg">EXCEPTION: pick one route</td></tr>
+    <tr><td>International</td><td>Motilal Oswal S&amp;P 500 Index</td><td>Invesco Global Equity Income FoF</td><td class="num"><span class="ov ov-low">est. 10–20%</span></td><td><div class="ovbar"><span style="width:15%;background:#1b7f3b"></span><i></i></div></td><td class="num">—</td><td>US mega-cap dividend payers only; the global fund holds dividend stocks across the US and Europe, with little exposure to the Magnificent 7</td><td class="pos">PASS (est.)</td></tr>
+    <tr><td>Multi asset</td><td>Nippon India Multi Asset</td><td>WhiteOak Capital Multi Asset</td><td class="num"><span class="ov ov-low">17.0%</span></td><td><div class="ovbar"><span style="width:17%;background:#1b7f3b"></span><i></i></div></td><td class="num">36</td><td>ICICI Bank 3.63/3.00 · HDFC Bank 3.48/1.24 · Eternal 1.77/0.90 · M&amp;M 1.38/0.84 · SBI 1.69/0.82 · Reliance 1.46/0.77</td><td class="pos">PASS</td></tr>
+    <tr><td>Hybrid</td><td>Bandhan Aggressive Hybrid</td><td>ICICI Pru Aggressive Hybrid</td><td class="num"><span class="ov ov-mod">33.6%</span></td><td><div class="ovbar"><span style="width:33.6%;background:#1f7a8c"></span><i></i></div></td><td class="num">31</td><td>ICICI Bank 5.46/5.14 · HDFC Bank 4.70/6.39 · Reliance 3.60/4.66 · NTPC 2.73/3.44 · Sun Pharma 1.81/3.74</td><td class="pos">PASS</td></tr>
+  </table>
+
+  <h3>6.2 Pairs considered and rejected (or kept as alternates)</h3>
+  <table>
+    <tr><th>Category</th><th>Pair</th><th class="num">Overlap</th><th>Decision and reason</th></tr>
+    <tr><td>Large cap</td><td>Nippon India Large Cap ↔ HDFC Flexi Cap</td><td class="num"><span class="ov ov-mod">40.6%</span>*</td><td>Rejected. Passes the gate, but overlap is ~10 pp higher than the chosen pair and Nippon is weaker on every parameter.</td></tr>
+    <tr><td>Large cap</td><td>Nippon India Large Cap ↔ Parag Parikh Flexi Cap</td><td class="num"><span class="ov ov-mod">37.3%</span>*</td><td>Rejected. Higher overlap and a weaker risk profile than HDFC Flexi.</td></tr>
+    <tr><td>Large cap</td><td>Nippon India Large Cap ↔ ICICI Pru Large Cap</td><td class="num"><span class="ov ov-high">54.6%</span>*</td><td><strong>Fails the gate.</strong> Two pure large-cap funds overlap heavily because both pick from the same ~100 stocks. This is why the large-cap sleeve uses flexi caps.</td></tr>
+    <tr><td>Large cap</td><td>360 ONE Flexicap (3.3 yrs) ↔ HDFC Flexi Cap</td><td class="num"><span class="ov ov-low">25.3%</span></td><td>Newer-fund candidate, not chosen. Alpha 6.13 and IR 1.26 are strong, but 34% is in small caps, so it can't anchor the large-cap sleeve, and its down capture is 88% vs HDFC's 69%. Watch-list.</td></tr>
+    <tr><td>Large cap</td><td>Invesco India Flexi Cap (4.7 yrs) ↔ Parag Parikh Flexi Cap</td><td class="num"><span class="ov ov-low">13.8%</span></td><td>Newer-fund candidate, rejected. Very low overlap, but down capture is 105.5% (falls more than the market) and only 43% is in large caps.</td></tr>
+    <tr><td>Large cap</td><td>TRUSTMF Flexi Cap (2.5 yrs) ↔ HDFC Flexi Cap</td><td class="num"><span class="ov ov-mod">38.1%</span></td><td><span class="tag buy">NEW in Rev. 3</span> Rejected. Alpha matches HDFC (5.46 vs 5.48) but Sortino is 0.48 vs 1.24, down capture 84% vs 69%, SD 16.1 vs 13.6, and overlap is higher than with PPFAS.</td></tr>
+    <tr><td>Large cap</td><td>Helios Flexi Cap (3.0 yrs, held) ↔ Parag Parikh Flexi Cap</td><td class="num"><span class="ov ov-low">17.7%</span></td><td>Low overlap and good alpha (6.00, IR 1.19), but only 56% large cap, SD 16.7 and down capture 90% vs HDFC's 69%. Not a value-style large-cap anchor. Kept as a second fallback for HDFC Flexi.</td></tr>
+    <tr><td>Mid cap</td><td>HSBC Midcap ↔ HDFC Mid Cap</td><td class="num"><span class="ov ov-low">18.9%</span></td><td>Previous pick, now the alternate. Similar overlap to WhiteOak, but HDFC Mid trails WhiteOak on alpha (1.62 vs 5.31), Sortino (0.89 vs 1.31), IR (0.17 vs 1.13) and max drawdown (−39.5% vs −19.3%).</td></tr>
+    <tr><td>Mid cap</td><td>HSBC Midcap ↔ Invesco India Mid Cap</td><td class="num"><span class="ov ov-low">21.2%</span></td><td>Alternate. Overlap is acceptable, but both are growth/momentum funds (no style diversification) and Invesco's down capture is 103%.</td></tr>
+    <tr><td>Mid cap</td><td>Helios Mid Cap (1.7 yrs) ↔ HSBC Midcap</td><td class="num"><span class="ov ov-low">26.0%</span></td><td>Watch-list (under 2 years until Mar 2027). Early numbers are strong: alpha 7.25, Sortino 1.56, down capture 89%, max DD −16.7%.</td></tr>
+    <tr><td>Small cap</td><td>Bandhan Small Cap ↔ Invesco India Small Cap</td><td class="num"><span class="ov ov-low">6.0%</span>*</td><td>Rev. 2 pick, now the alternate pair. Lowest overlap, but Motilal Oswal Small Cap beats Invesco on alpha, capture ratios, IR and drawdown.</td></tr>
+    <tr><td>Small cap</td><td>Invesco India Small Cap ↔ Motilal Oswal Small Cap</td><td class="num"><span class="ov ov-low">19.5%</span></td><td>Not used. Shared: Aditya Infotech, Dr Agarwal's Health Care, Karur Vysya Bank, BSE, Meesho. Bandhan is the better partner for Motilal (8.6%).</td></tr>
+    <tr><td>Small cap</td><td>TRUSTMF Small Cap (2.0 yrs) ↔ Bandhan Small Cap</td><td class="num">not measured</td><td>Watch-list. Alpha 13.06 on only 23 months, but SD 23.4 (highest), Sortino 0.78 and a small AMC. Re-check at 3 years.</td></tr>
+    <tr><td>Small cap</td><td>Axis Small Cap ↔ Bandhan Small Cap</td><td class="num"><span class="ov ov-low">11.9%</span></td><td>Low overlap, but Axis has weak alpha (0.46) and a negative information ratio. Axis is being run down.</td></tr>
+    <tr><td>Small cap</td><td>Axis Small Cap ↔ Invesco India Small Cap</td><td class="num"><span class="ov ov-low">18.5%</span></td><td>Not used.</td></tr>
+    <tr><td>Multi asset</td><td>HSBC MAAF (2.7 yrs) ↔ WhiteOak / Nippon MAAF</td><td class="num"><span class="ov ov-low">11.3% / 13.5%</span></td><td><span class="tag buy">NEW in Rev. 3</span> Rejected. Alpha 8.77 and up capture 100%, but it is 72.6% equity with SD 14.3, Sortino 0.80 and max DD −18.7% — behaves like an equity fund, not a stability fund.</td></tr>
+    <tr><td>Multi asset</td><td>ICICI Pru Multi Asset ↔ Nippon India Multi Asset</td><td class="num"><span class="ov ov-mod">30.5%</span></td><td>Previous pick, now the alternate. WhiteOak (3.5 yrs) halves the overlap and beats ICICI on Sortino (3.05 vs 1.24), SD (5.5 vs 9.2), down capture (0.7% vs 37%) and alpha (7.69 vs 4.59).</td></tr>
+    <tr><td>Hybrid</td><td>Bandhan Aggressive Hybrid ↔ Edelweiss Aggressive Hybrid</td><td class="num"><span class="ov ov-mod">38.0%</span></td><td>Rejected. Higher overlap, and Edelweiss is weak (Sortino 0.71, alpha 2.65).</td></tr>
+    <tr><td>Hybrid</td><td>Edelweiss Aggressive Hybrid ↔ ICICI Pru Aggressive Hybrid</td><td class="num"><span class="ov ov-low">29.3%</span></td><td>Rejected. Low overlap, but Edelweiss trails on alpha, Sortino and rolling returns (median 9.2%).</td></tr>
+    <tr><td>Hybrid (BAF)</td><td>Baroda BNP Paribas BAF ↔ HDFC BAF</td><td class="num"><span class="ov ov-mod">30.5%</span></td><td>Overlap passes, but <strong>dropped in Rev. 2</strong>: both funds had manager changes in the last quarter (Baroda BNP: 3 of 4 managers new).</td></tr>
+  </table>
+  <p class="small">*From earlier filings (31 Aug or 30 Sep 2026), carried over from Rev. 2. All other figures use the 31 Oct 2026 filings (Bandhan Small Cap: 30 Sep; ICICI Pru Aggressive Hybrid: 31 Jul, its latest filing in the dataset).</p>
+
+  <h3>6.3 Overlap inside your current portfolio (Oct 2026 snapshot)</h3>
+  <table>
+    <tr><th>Pair you hold today</th><th class="num">Overlap</th><th>Comment</th></tr>
+    <tr><td>Nippon India Large Cap ↔ Parag Parikh Flexi Cap</td><td class="num"><span class="ov ov-mod">37.3%</span>*</td><td>Roughly 37% of these two holdings (47% of your portfolio) is the same money. The switch to HDFC Flexi Cap brings the large-cap pair down to 30.9%.</td></tr>
+    <tr><td>Helios Flexi Cap ↔ Parag Parikh Flexi Cap</td><td class="num"><span class="ov ov-low">17.7%</span></td><td>Low overlap. Helios now has a 3-year record (alpha 6.0, IR 1.19), but it is only 5.4% of the portfolio and adds a third flexi cap without a clear role, so consolidate it in Phase 2.</td></tr>
+    <tr><td>Axis Small Cap ↔ Bandhan Small Cap (new)</td><td class="num"><span class="ov ov-low">11.9%</span>*</td><td>During the Phase 1→2 transition, holding Axis next to the new small-cap funds won't create duplicate exposure.</td></tr>
+  </table>
+
+  <div class="callout good"><strong>Result:</strong> every recommended equity pair is <strong>below 35% overlap</strong> (large 30.9%, mid 22.2%, small 8.6%, multi-asset 17.0%, hybrid 33.6%), well inside the 50% gate. Gold is the only exception, and nothing can fix that because every gold product holds the same metal, so hold one gold route, not two.</div>
+</section>
+
+<!-- 6. PICKS -->
+<section id="picks">
+  <h2>7. Category recommendations</h2>
+
+  <h3>Newer-fund screen (funds with 2–5 years of history; 2–3 year funds added in Rev. 3)</h3>
+  <table>
+    <tr><th>Category</th><th>Newer funds screened</th><th>Outcome</th></tr>
+    <tr><td>Large (flexi)</td><td>360 ONE Flexicap (3.3y), Invesco India Flexi Cap (4.7y), <strong>Helios Flexi Cap (3.0y)</strong>, <strong>TRUSTMF Flexi Cap (2.5y)</strong>, ITI / Bank of India / Bajaj Finserv Flexi Cap</td><td>No change. 360 ONE, Invesco and Helios lead on alpha but hold too little large cap (45% / 43% / 56%) or capture more downside (88% / 106% / 90%) for a value-style anchor. TRUSTMF's Sortino (0.48) is far below HDFC Flexi (1.24).</td></tr>
+    <tr><td>Mid</td><td>WhiteOak Capital Mid Cap (4.2y), HSBC Midcap (4.0y), Bandhan / JM / Canara Mid Cap; <em>Helios Mid Cap (1.7y), Bank of India Mid Cap — under 2 years</em></td><td>No change. Helios Mid Cap goes on the watch-list (eligible Mar 2027).</td></tr>
+    <tr><td>Small</td><td><strong>Motilal Oswal Small Cap (2.9y)</strong>, <strong>TRUSTMF Small Cap (2.0y)</strong>, JM Small Cap, Mahindra Manulife, LIC, Baroda BNP Small Cap</td><td><span class="tag buy">ADDED</span> Motilal Oswal Small Cap replaces Invesco Small Cap as Pick 2. TRUSTMF on watch (23 months of data, SD 23.4). JM Small Cap not analysed in depth (1Y 13.4%, below leaders).</td></tr>
+    <tr><td>Gold</td><td>Mirae / Zerodha / Groww Gold ETF FoFs</td><td>No change. Gold trackers are interchangeable; choose on cost and convenience.</td></tr>
+    <tr><td>International</td><td>ABSL US Equity Passive FoF (3Y 26.4%), Axis Nasdaq-100 FoF (3Y 26.1%)</td><td>No change. They're tech/mega-cap heavy, against the guidance's preference for broad S&amp;P 500 exposure today; Nasdaq stays the long-term core.</td></tr>
+    <tr><td>Multi asset</td><td>WhiteOak Capital MAAF (3.5y), <strong>HSBC MAAF (2.7y)</strong>, DSP / Kotak / ABSL MAAF; Bandhan / Mirae / Mahindra Manulife / Union MAAF (~2 yrs, 1Y 8–9%)</td><td>No change. HSBC MAAF rejected (equity-heavy, Sortino 0.80). The ~2-year MAAFs were not analysed in depth; their 1-year returns trail both picks.</td></tr>
+    <tr><td>Hybrid</td><td>HSBC Aggressive Hybrid (3Y 14.6%), Baroda BNP Aggressive Hybrid (3Y 12.3%); no aggressive hybrid launched 2023–24 has data yet (WhiteOak AH &lt;1 yr)</td><td>No change. Bandhan (3Y 16.4%, alpha 5.74) remains ahead.</td></tr>
+  </table>
+
+  <!-- MANAGERS -->
+  <h3 id="managers">7.0 Fund manager review (changes in the last quarter highlighted)</h3>
+  <p class="small">Source: mfscreener.in fund pages, data as of 01 Nov 2026. Tenure in years with the scheme; the approximate start month is derived from tenure. <span class="tag exit">LAST QTR</span> = joined Aug–Oct 2026 (≤ 0.3 yrs) · <span class="tag trim">&lt; 12 M</span> = joined in the last year · <span class="tag hold">STABLE</span> = no change in 12 months.</p>
+  <table>
+    <tr><th>Category</th><th>Fund</th><th>Role</th><th>Fund managers (tenure, yrs)</th><th>Status</th><th>Impact on the recommendation</th></tr>
+    <tr><td rowspan="2">Large</td><td><strong>HDFC Flexi Cap</strong></td><td>Pick 1</td><td><strong>Amit Ganatra (0.7)</strong>, sole manager, since ~Feb 2026</td><td><span class="tag trim">&lt; 12 M · LEAD CHANGED</span></td><td><strong>High.</strong> The 3Y record belongs to the previous manager. Under Ganatra: calendar 2026 YTD +4.5% vs Nifty 50 funds −2.3%, 6M +11.4%. Keep as Pick 1 on watch; STP over 3 months; re-check style (value tilt, banks ~28%, cash ~2%) monthly. Fallback: HDFC Value Fund or ICICI Pru Value Fund (Naren / Kakkad, 5.8 yrs) — overlap with PPFAS to be measured before switching.</td></tr>
+    <tr><td><strong>Parag Parikh Flexi Cap</strong></td><td>Pick 2 (held)</td><td>Rajeev Thakkar (13.5), Raj Mehta (10.8), Rukun Tarachandani (4.5), Mansi Kariya (2.9), Tejas Soman (1.2), Aishwarya Dhar (1.2)</td><td><span class="tag hold">STABLE</span></td><td>None on managers. <span class="tag watch">PORTFOLIO FLAG</span> Oct filing: cash 13.3%, foreign stocks no longer visible — check whether this is a strategy shift.</td></tr>
+    <tr class="mgr-new"><td rowspan="2">Mid</td><td><strong>HSBC Midcap</strong></td><td>Pick 1</td><td>Cheenu Gupta (3.9), <strong>Dipan S. Parikh (0.2, ~Sep 2026)</strong></td><td><span class="tag exit">LAST QTR</span></td><td><strong>Medium.</strong> Lead manager continues. Watch for style drift (momentum/growth, ~72 stocks) in the Oct–Dec portfolios; if Gupta exits, switch to WhiteOak-only plus alternate Invesco Mid Cap.</td></tr>
+    <tr><td><strong>WhiteOak Capital Mid Cap</strong></td><td>Pick 2</td><td>Piyush Baranwal (4.2), Ramesh Mantri (4.2), Trupti Agrawal (4.2), Dheeresh Pathak (2.6), Ashish Agrawal (1.8)</td><td><span class="tag hold">STABLE</span></td><td>None. Team-managed since launch.</td></tr>
+    <tr><td rowspan="2">Small</td><td><strong>Bandhan Small Cap</strong></td><td>Pick 1</td><td>Manish Gunwani (3.8), Kirthi Jain (3.4)</td><td><span class="tag hold">STABLE</span></td><td>None. Full 3Y record is the current team's.</td></tr>
+    <tr class="mgr-new"><td><strong>Motilal Oswal Small Cap</strong></td><td>Pick 2 · NEW</td><td><strong>Not captured</strong> — manager data not available in the sources used for this run</td><td><span class="tag watch">VERIFY</span></td><td><strong>Check before the first SIP.</strong> If the lead manager has changed since launch (Dec 2023) or in the last quarter, the 2.9-year record isn't theirs: use Invesco India Small Cap (Taher Badshah 8.1, Aditya Khemani 3.0, stable) instead.</td></tr>
+    <tr><td rowspan="2">Gold</td><td><strong>Nippon India ETF Gold BeES</strong></td><td>Route 1</td><td>Vikram Dhawan (4.7)</td><td><span class="tag hold">STABLE</span></td><td>None (passive).</td></tr>
+    <tr><td><strong>UTI Gold ETF FoF</strong></td><td>Route 2</td><td>Ayush Jain (4.0), Sharwan Kumar Goyal (4.0), Lokesh Kulthia (0.4, ~Jun 2026)</td><td><span class="tag trim">&lt; 12 M</span></td><td>Negligible. Passive tracker; manager change doesn't affect returns.</td></tr>
+    <tr><td rowspan="2">International</td><td><strong>Motilal Oswal S&amp;P 500 Index</strong></td><td>Pick 1</td><td>Rakesh Shetty (3.9), Swapnil P Mayekar (1.0), Dishant Mehta (1.0)</td><td><span class="tag hold">STABLE</span></td><td>None (passive). AUM ₹4,584 cr, ER 0.54%.</td></tr>
+    <tr><td><strong>Invesco Global Equity Income FoF</strong></td><td>Pick 2</td><td>Sagar Gandhi (1.7)</td><td><span class="tag hold">STABLE</span></td><td>Low. India-side manager only allocates to the underlying Invesco fund; stock picking is done offshore.</td></tr>
+    <tr><td rowspan="2">Multi asset</td><td><strong>WhiteOak Capital MAAF</strong></td><td>Pick 1</td><td>Piyush Baranwal (3.5), Ramesh Mantri (3.5), Dheeresh Pathak (2.6), Ashish Agrawal (1.8), Trupti Agrawal (1.4)</td><td><span class="tag hold">STABLE</span></td><td>None.</td></tr>
+    <tr><td><strong>Nippon India MAAF</strong></td><td>Pick 2</td><td>Vikram Dhawan (6.2), Sushil Budhia (5.6), Vinay Sharma (0.8, ~Feb 2026)</td><td><span class="tag trim">&lt; 12 M</span></td><td>Low. Leads unchanged; new name is an addition.</td></tr>
+    <tr><td rowspan="2">Hybrid</td><td><strong>Bandhan Aggressive Hybrid</strong></td><td>Pick 1</td><td>Harshal Joshi (5.3), Prateek Poddar (2.4)</td><td><span class="tag hold">STABLE</span></td><td>None.</td></tr>
+    <tr><td><strong>ICICI Pru Aggressive Hybrid</strong></td><td>Pick 2</td><td>Manish Banthia (13.1), Sankaran Naren (10.9), Mittul Kalawadia (5.8), Akhil Kakkar (2.8), Sharmila D'Silva (2.5), Nitya Mishra (2.0)</td><td><span class="tag hold">STABLE</span></td><td>None.</td></tr>
+    <tr><th colspan="6">Alternates</th></tr>
+    <tr><td>Mid</td><td>HDFC Mid Cap</td><td>Alternate</td><td>Chirag Setalvad (13.8)</td><td><span class="tag hold">STABLE</span></td><td>Most stable manager among all candidates.</td></tr>
+    <tr><td>Mid</td><td>Invesco India Mid Cap</td><td>Alternate</td><td>Aditya Khemani (3.0)</td><td><span class="tag hold">STABLE</span></td><td>Sole manager at exactly 3 yrs — the 3Y record is his.</td></tr>
+    <tr><td>Small</td><td>Invesco India Small Cap</td><td>Alternate (Rev. 2 pick)</td><td>Taher Badshah (8.1), Aditya Khemani (3.0)</td><td><span class="tag hold">STABLE</span></td><td>None. Ready replacement if Motilal Small Cap fails the manager check.</td></tr>
+    <tr><td>Small</td><td>Mahindra Manulife Small Cap</td><td>Alternate</td><td>Krishna Sanghavi (2.0), Vishal Jajoo (1.9), Neelesh Dhamnaskar (0.7)</td><td><span class="tag trim">&lt; 12 M</span></td><td>Downgraded: longest tenure only 2 yrs, so the 3Y record isn't this team's.</td></tr>
+    <tr><td>Multi asset</td><td>ICICI Pru MAAF</td><td>Alternate</td><td>Sankaran Naren (13.8), Gaurav Chikane (5.2), Manish Banthia (2.8), Akhil Kakkar (2.8), Sharmila D'Silva (2.5), Masoomi Jhurmarvala (2.0), Antariksha Banerjee (0.4, ~Jun 2026)</td><td><span class="tag trim">&lt; 12 M</span></td><td>Low. Naren still leads.</td></tr>
+    <tr class="mgr-new"><td>Hybrid (BAF)</td><td>Baroda BNP Paribas BAF</td><td>Alternate</td><td>Neeraj Saxena (2.0), <strong>Jitendra Sriram (0.3), Kushant Arora (0.3), Prashant R Pimple (0.1)</strong></td><td><span class="tag exit">LAST QTR · 3 OF 4 NEW</span></td><td><strong>High. Removed as alternate</strong> until the new team has 4 quarters of record.</td></tr>
+    <tr class="mgr-new"><td>Hybrid (BAF)</td><td>HDFC Balanced Advantage</td><td>Alternate</td><td>Anil Bamboli (4.3), Arun Agarwal (4.1), Nandita Menezes (1.6), <strong>Ihab Dalwai (0.1, ~Oct 2026)</strong></td><td><span class="tag exit">LAST QTR</span></td><td>Low–medium. Co-manager added; leads continue. Keep as alternate, monitor.</td></tr>
+    <tr><td>Large</td><td>ICICI Pru Value Fund</td><td>Fallback for HDFC Flexi</td><td>Sankaran Naren (5.8), Dharmesh Kakkad (5.8), Masoomi Jhurmarvala (2.0)</td><td><span class="tag hold">STABLE</span></td><td>Value style matches the guidance; 3Y 13.5% (weaker than HDFC Flexi).</td></tr>
+    <tr><td>International</td><td>Invesco EQQQ Nasdaq-100 FoF</td><td>Long-term core</td><td>Abhisek Bahinipati (1.0)</td><td><span class="tag hold">STABLE</span></td><td>None (passive).</td></tr>
+    <tr><th colspan="6">Currently held (exit / run-down)</th></tr>
+    <tr><td>Small</td><td>Axis Small Cap</td><td>Run-down</td><td>Mayank Hyanki (3.2), Tejas Sheth (2.5)</td><td><span class="tag hold">STABLE</span></td><td>Weak alpha is the current team's own record — supports the run-down.</td></tr>
+    <tr><td>Large</td><td>Nippon India Large Cap</td><td>Switch out</td><td>Sailesh Raj Bhan (13.8), Bhavik Dave (2.2)</td><td><span class="tag hold">STABLE</span></td><td>No change; the switch is on metrics and overlap.</td></tr>
+    <tr><td>Thematic</td><td>Quant Quantamental</td><td>Exit</td><td>Ankit Pande, Sandeep Tandon, Sanjeev Sharma (5.6 each) + 4 others (1.7)</td><td><span class="tag hold">STABLE</span></td><td>Exit is on the no-thematic rule.</td></tr>
+    <tr><td>Flexi</td><td>Helios Flexi Cap</td><td>Exit Ph-2</td><td>Alok Bahl (3.0), Pratik Singh (2.5)</td><td><span class="tag hold">STABLE</span></td><td>—</td></tr>
+    <tr><td>Large &amp; mid</td><td>Kotak Large &amp; Mid Cap</td><td>Exit Ph-2</td><td>Harsha Upadhyaya (13.8)</td><td><span class="tag hold">STABLE</span></td><td>—</td></tr>
+  </table>
+
+  <!-- LARGE CAP -->
+  <h3>7.1 Large cap (value-style flexi cap, per guidance)</h3>
+  <table>
+    <tr><th>Fund (Direct-Growth)</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th class="num">SD</th><th class="num">Sortino</th><th class="num">Alpha</th><th class="num">Up cap.</th><th class="num">Down cap.</th><th class="num">Info ratio</th><th class="num">Max DD</th><th class="num">1Y roll med / worst</th><th class="num">5Y SIP XIRR</th></tr>
+    <tr><td><strong>HDFC Flexi Cap</strong> <span class="tag buy">PICK 1</span></td><td class="num">5.0%</td><td class="num">17.9%</td><td class="num">16.8%</td><td class="num">13.6</td><td class="num">1.24</td><td class="num">5.48</td><td class="num">100%</td><td class="num">69%</td><td class="num">1.21</td><td class="num">−41.8%</td><td class="num">14.5 / −38.2</td><td class="num">16.6%</td></tr>
+    <tr><td><strong>Parag Parikh Flexi Cap</strong> <span class="tag hold">PICK 2 (held)</span></td><td class="num">0.7%</td><td class="num">13.4%</td><td class="num">11.7%</td><td class="num">10.1</td><td class="num">1.09</td><td class="num">3.01</td><td class="num">73%</td><td class="num">45%</td><td class="num">0.29</td><td class="num">−31.2%</td><td class="num">17.1 / −21.3</td><td class="num">12.7%</td></tr>
+    <tr class="small"><td>Nippon India Large Cap (held, for comparison)</td><td class="num">−0.1%</td><td class="num">13.4%</td><td class="num">13.0%</td><td class="num">14.4</td><td class="num">0.63</td><td class="num">2.46</td><td class="num">102%</td><td class="num">87%</td><td class="num">1.00</td><td class="num">−40.0%</td><td class="num">13.1 / −36.0</td><td class="num">12.0%</td></tr>
+    <tr class="small"><td>Helios Flexi Cap (held, 3.0 yrs, for comparison)</td><td class="num">7.2%</td><td class="num">—</td><td class="num">—</td><td class="num">16.7</td><td class="num">1.09</td><td class="num">6.00</td><td class="num">118%</td><td class="num">90%</td><td class="num">1.19</td><td class="num">−18.2%</td><td class="num">8.6 / −5.7</td><td class="num">—</td></tr>
+    <tr class="small"><td>NIFTY 500 TRI (benchmark)</td><td class="num">−3.8%</td><td class="num">9.1%</td><td class="num">8.9%</td><td class="num">15.7</td><td class="num">0.25</td><td colspan="6"></td><td></td></tr>
+  </table>
+  <div class="pick">
+    <h4>Why this pair</h4>
+    <ul class="tight">
+      <li><strong>HDFC Flexi Cap</strong> is a value/contrarian large-cap-heavy flexi cap (about 70% large, 15% mid, 10% small; banks 28%). It has the best <em>combination</em> of your parameters in the category: high alpha, Sortino 1.24, full up capture with only 69% down capture, and an information ratio of 1.21. It has stayed close to fully invested (cash about 2%). <span class="tag trim">MANAGER CHANGE</span> <strong>Amit Ganatra has been sole manager for only ~0.7 years</strong>, so most of these 3-year numbers are the previous manager's. Since the change the fund has stayed ahead (1M +9.6%, 6M +11.4%, at a new high on 12 Nov) and remains value/bank-tilted, so it stays as Pick 1 on watch. Fallbacks if style drifts: ICICI Pru Value Fund (managers unchanged 5.8 yrs), then Helios Flexi Cap (already held).</li>
+      <li><strong>Parag Parikh Flexi Cap</strong> is a quality/value fund with the lowest SD (10.1) and down capture (45%) in the category, which makes it the defensive anchor. <span class="tag watch">NEW FLAG</span> The 31 Oct filing shows 13.3% cash &amp; equivalents, 5.9% REITs and no separately classified foreign stocks (Rev. 2 assumed ~12% foreign, e.g. Alphabet). Check the October factsheet: if foreign stocks were sold, PPFAS is now a pure-India value fund and no longer contributes to the US sleeve. High cash also explains some of the lag in this month's rally.</li>
+      <li><strong>Holding overlap: <span class="ov ov-mod">30.9%</span> (23 common stocks). Passes the &lt;50% gate.</strong> The shared money sits mainly in private banks (ICICI, HDFC Bank, Kotak, Axis), Bharti and HCL Tech. PPFAS's Power Grid, ITC, Coal India and Bajaj Holdings are small or absent in HDFC Flexi. HDFC's SBI, SBI Life, L&amp;T, Eternal and InterGlobe are absent or tiny in PPFAS.</li>
+      <li><strong>Why not keep Nippon Large Cap:</strong> it scores worse on every one of your parameters and overlaps more with both picks (40.6% with HDFC Flexi, 37.3% with PPFAS).</li>
+      <li><strong>Alternates:</strong> ICICI Pru Value Fund, HDFC Value Fund (value/contra); a Nifty 50 index fund if you want a passive large-cap fund.</li>
+    </ul>
+  </div>
+
+  <!-- MID CAP -->
+  <h3>7.2 Mid cap (momentum/growth plus quality)</h3>
+  <table>
+    <tr><th>Fund</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th class="num">SD</th><th class="num">Sortino</th><th class="num">Alpha</th><th class="num">Up cap.</th><th class="num">Down cap.</th><th class="num">Info ratio</th><th class="num">Max DD</th><th class="num">1Y roll med / worst</th><th class="num">5Y SIP XIRR</th></tr>
+    <tr><td><strong>HSBC Midcap</strong> <span class="tag buy">PICK 1</span></td><td class="num">17.4%</td><td class="num">22.5%</td><td class="num">—</td><td class="num">20.4</td><td class="num">1.19</td><td class="num">5.80</td><td class="num">117%</td><td class="num">96%</td><td class="num">0.90</td><td class="num">−26.0%</td><td class="num">20.8 / −6.0</td><td class="num">—</td></tr>
+    <tr><td><strong>WhiteOak Capital Mid Cap</strong> <span class="tag buy">PICK 2 (4.2 yrs)</span></td><td class="num">9.7%</td><td class="num">21.3%</td><td class="num">—</td><td class="num">17.0</td><td class="num">1.35</td><td class="num">5.31</td><td class="num">107%</td><td class="num">88%</td><td class="num">1.13</td><td class="num">−19.3%</td><td class="num">18.6 / +1.3</td><td class="num">—</td></tr>
+    <tr class="small"><td>HDFC Mid Cap (alternate)</td><td class="num">2.7%</td><td class="num">16.5%</td><td class="num">17.7%</td><td class="num">15.7</td><td class="num">0.89</td><td class="num">1.62</td><td class="num">92%</td><td class="num">83%</td><td class="num">0.17</td><td class="num">−39.5%</td><td class="num">16.8 / −32.5</td><td class="num">16.6%</td></tr>
+    <tr class="small"><td>Invesco India Mid Cap (alternate)</td><td class="num">11.1%</td><td class="num">24.2%</td><td class="num">18.9%</td><td class="num">20.0</td><td class="num">1.31</td><td class="num">6.11</td><td class="num">121%</td><td class="num">103%</td><td class="num">1.06</td><td class="num">−34.1%</td><td class="num">18.1 / −23.2</td><td class="num">20.8%</td></tr>
+    <tr class="small"><td>Helios Mid Cap (watch-list, 1.7 yrs)</td><td class="num">9.6%</td><td class="num">—</td><td class="num">—</td><td class="num">19.1</td><td class="num">1.56</td><td class="num">7.25</td><td class="num">119%</td><td class="num">89%</td><td class="num">1.16</td><td class="num">−16.7%</td><td class="num">14.9 / −1.6</td><td class="num">—</td></tr>
+    <tr class="small"><td>NIFTY Midcap 150 TRI</td><td class="num">2.6%</td><td class="num">13.3%</td><td class="num">14.5%</td><td class="num">18.4</td><td class="num">0.56</td><td colspan="7"></td></tr>
+  </table>
+  <div class="pick">
+    <h4>Why this pair</h4>
+    <ul class="tight">
+      <li><strong>HSBC Midcap</strong> plays the momentum/growth role: electrical equipment (14.4%), retailing (14.0%) and banks; 74 stocks, top 10 = 41%. It has high alpha (5.8) and up capture (117%), and its worst rolling year is only −6%. Its two largest holdings, Meesho (5.2%) and Coforge (4.1%), are MSCI additions effective 30 Nov. <span class="tag exit">LAST-QTR MANAGER CHANGE</span> Co-manager Dipan S. Parikh joined ~Sep 2026; lead manager Cheenu Gupta (3.9 yrs) continues.</li>
+      <li><strong>WhiteOak Capital Mid Cap</strong> (launched Sep 2022) is a broad quality-growth fund: 155 securities, top 10 only 23%, 89 effective stocks, ~5% cash plus 5% debt. It beats HDFC Mid Cap on every parameter except down capture (88% vs 83%): alpha 5.31, Sortino 1.35, IR 1.13, max drawdown only −19.3%. <strong>None of its rolling 1-year periods has ended in a loss</strong> (worst +1.3%). Its lower-volatility book (SD 17.0 vs HSBC's 20.4) balances HSBC's concentrated momentum bets.</li>
+      <li><strong>Holding overlap: <span class="ov ov-low">22.2%</span> (34 common stocks), up from 19.7% in September. Passes the gate comfortably.</strong> Shared: Coforge, Federal Bank, Lenskart, Persistent, PB Fintech, IPCA, MCX. HSBC has 14.4% in electrical equipment vs WhiteOak's 4.5%; WhiteOak spreads money across pharma, realty, industrial products and telecom, where HSBC is light. Investigate if this rises above 40%.</li>
+      <li><strong>HDFC Mid Cap moves to alternate</strong> (overlap with HSBC 18.9%). Its 13.9-year record and lowest SD (15.7) are still useful if you'd rather have a long-history fund.</li>
+      <li><strong>Why not Invesco Mid Cap as pick 1:</strong> its numbers are excellent and its overlap with HSBC is only 21.2%. But it is very concentrated (43 stocks, top 10 = 49%) and its down capture is above 100%. Keep it as the alternate if HSBC slips.</li>
+      <li><strong>Watch-list:</strong> Helios Mid Cap (1.7 yrs) shows alpha 7.25, Sortino 1.56 and down capture 89% with 26% overlap with HSBC. It becomes eligible at 2 years (Mar 2027); compare it with WhiteOak then.</li>
+    </ul>
+  </div>
+
+  <!-- SMALL CAP -->
+  <h3>7.3 Small cap (broad growth)</h3>
+  <table>
+    <tr><th>Fund</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th class="num">SD</th><th class="num">Sortino</th><th class="num">Alpha</th><th class="num">Up cap.</th><th class="num">Down cap.</th><th class="num">Info ratio</th><th class="num">Max DD</th><th class="num">1Y roll med / worst</th><th class="num">5Y SIP XIRR</th></tr>
+    <tr><td><strong>Bandhan Small Cap</strong> <span class="tag buy">PICK 1</span></td><td class="num">9.6%</td><td class="num">23.2%</td><td class="num">19.4%</td><td class="num">20.8</td><td class="num">1.38</td><td class="num">6.87</td><td class="num">108%</td><td class="num">85%</td><td class="num">1.26</td><td class="num">−24.3%</td><td class="num">22.0 / −9.9</td><td class="num">22.4%</td></tr>
+    <tr><td><strong>Motilal Oswal Small Cap</strong> <span class="tag buy">PICK 2 · NEW (2.9 yrs)</span></td><td class="num">20.2%</td><td class="num">—</td><td class="num">—</td><td class="num">20.9</td><td class="num">1.22</td><td class="num">9.10</td><td class="num">110%</td><td class="num">76%</td><td class="num">1.37</td><td class="num">−23.7%</td><td class="num">14.1 / −8.0</td><td class="num">—</td></tr>
+    <tr class="small"><td>Invesco India Small Cap (Rev. 2 pick, now alternate)</td><td class="num">19.3%</td><td class="num">21.9%</td><td class="num">19.6%</td><td class="num">19.9</td><td class="num">1.20</td><td class="num">6.08</td><td class="num">102%</td><td class="num">80%</td><td class="num">0.91</td><td class="num">−37.7%</td><td class="num">18.2 / −25.0</td><td class="num">22.8%</td></tr>
+    <tr class="small"><td>TRUSTMF Small Cap (watch-list, 2.0 yrs)</td><td class="num">24.4%</td><td class="num">—</td><td class="num">—</td><td class="num">23.4</td><td class="num">0.78</td><td class="num">13.06</td><td class="num">125%</td><td class="num">80%</td><td class="num">1.87</td><td class="num">−24.0%</td><td class="num">21.6 / −2.0</td><td class="num">—</td></tr>
+    <tr class="small"><td>Axis Small Cap (held)</td><td class="num">8.3%</td><td class="num">14.5%</td><td class="num">14.8%</td><td class="num">17.0</td><td class="num">0.62</td><td class="num">0.46</td><td class="num">84%</td><td class="num">80%</td><td class="num">−0.14</td><td class="num">−34.6%</td><td class="num">16.3 / −14.8</td><td class="num">14.1%</td></tr>
+    <tr class="small"><td>NIFTY Smallcap 250 TRI</td><td class="num">4.9%</td><td class="num">13.5%</td><td class="num">14.2%</td><td class="num">21.9</td><td class="num">0.52</td><td colspan="5"></td><td class="num">−59.8%</td><td colspan="2"></td></tr>
+  </table>
+  <p class="small">Motilal Oswal and TRUSTMF ratios are computed on 34 and 23 months respectively (all their history); others on 36 months. Axis risk ratios carried over from Rev. 2.</p>
+  <div class="pick">
+    <h4>Why this pair</h4>
+    <ul class="tight">
+      <li><strong>Bandhan Small Cap</strong> is very broad (264 stocks, 146 effective stocks, largest holding 2.3%). It leads the ≥3-year funds on alpha (6.87), Sortino (1.38) and information ratio (1.26), with up capture of 108% vs down capture of 85%. <em>Note:</em> it was still holding about 13% cash on 30 Sep 2026 (its latest filing in the dataset), so check whether that cash gets deployed.</li>
+      <li><strong>Motilal Oswal Small Cap</strong> (new pick, launched 29 Dec 2023, AUM ₹8,096 cr) is a concentrated growth fund: 64 stocks, top 10 = 32%, 79% in true small caps, ~4% cash. Sectors: consumer durables, industrial manufacturing, retailing, healthcare services, auto components. On the 2-year rule it is the strongest small-cap fund on your parameters: highest alpha (9.10), lowest down capture (76%), up capture 110%, IR 1.37, max drawdown only −23.7%, and only 9% of rolling 1-year periods ended in a loss. Trade-offs: SD 20.9 (about 1 point higher than Invesco), median rolling return 14.1% (lower than peers), and it has never lived through a deep small-cap bear market. In October it opened 6 new positions, including Ola Electric and Zetwerk — check that position sizes stay small.</li>
+      <li><strong>Holding overlap: <span class="ov ov-low">8.6%</span> (19 common stocks). Passes the gate easily.</strong> The shared names are small positions (largest: Sky Gold 1.20% / 2.93%, Chola Financial Holdings 1.90% / 1.10%). Bandhan is spread across finance, banks and realty; Motilal is concentrated in consumer durables, manufacturing, retail and healthcare services.</li>
+      <li><strong>Condition on the pick:</strong> manager names for Motilal Small Cap were not available in this run's sources. Before the first SIP, read the latest factsheet. If the lead manager has changed in the last quarter, use <strong>Invesco India Small Cap</strong> instead (pair overlap with Bandhan 6.0%).</li>
+      <li><strong>Why Invesco moves to alternate:</strong> it remains a strong fund (longest record, 5Y SIP XIRR 22.8%), but Motilal beats it on alpha, both capture ratios, IR, max drawdown (−23.7% vs −37.7%) and worst rolling year (−8.0% vs −25.0%).</li>
+      <li><strong>TRUSTMF Small Cap (2.0 yrs):</strong> headline alpha 13.06 is computed on only 23 months, with the highest SD in the group (23.4) and a Sortino of 0.78. Watch-list; re-check at 3 years.</li>
+      <li><strong>Axis Small Cap:</strong> a quality fund with low volatility, but it has added almost no alpha over 3 years (0.46%) and its information ratio is negative. Run it down without panic-selling (see Section 10). Re-check at the 6-month review: if its 3-year alpha recovers above 3%, keep it as the "quality" small-cap fund.</li>
+      <li><strong>Other alternates:</strong> Mahindra Manulife Small Cap (alpha 3.9, max DD −26%) and ITI Small Cap (alpha 7.4, but max DD −40% and a smaller AMC).</li>
+    </ul>
+  </div>
+
+  <!-- GOLD -->
+  <h3>7.4 Gold</h3>
+  <table>
+    <tr><th>Instrument</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th>Role</th></tr>
+    <tr><td><strong>Gold ETF (e.g. Nippon India ETF Gold BeES)</strong> <span class="tag buy">PICK 1</span></td><td class="num" colspan="3">Tracks domestic gold price; lowest cost</td><td>Main holding if you have a demat account (the guidance prefers ETFs for cost)</td></tr>
+    <tr><td><strong>UTI Gold ETF FoF</strong> <span class="tag buy">PICK 2</span></td><td class="num">16.4%</td><td class="num">31.3%</td><td class="num">—</td><td>Route for automated SIP/STP from your MF account</td></tr>
+    <tr class="small"><td>Invesco India Gold ETF FoF (alternate)</td><td class="num">17.0%</td><td class="num">30.7%</td><td class="num">23.0%</td><td>Longest track record among FoFs</td></tr>
+  </table>
+  <div class="callout warn"><strong>Holding overlap ≈100%: the &lt;50% gate can't be met in gold.</strong> Every gold product holds the same asset. The two picks are <em>routes</em> (ETF vs FoF), not diversifiers. Pick by convenience and cost; you don't need both. Avoid physical gold (spread, making charges, 3% GST) and digital gold (spread, 3% GST, unregulated).</div>
+  <p>Build the 15% gold position in <strong>3 equal monthly tranches</strong>. Gold funds have fallen 7% in the past month (to 12 Nov), so tranche 1 now goes in at a better price; don't accelerate tranches 2–3 because of the dip. Optional contra idea: put up to 20% of the gold sleeve in a silver ETF FoF (silver funds are down 17.7% in a month and 20.8% YTD), but only if you can tolerate much higher volatility.</p>
+
+  <!-- INTERNATIONAL -->
+  <h3>7.5 International / US equity</h3>
+  <table>
+    <tr><th>Fund</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th>Style</th><th>Role</th></tr>
+    <tr><td><strong>Motilal Oswal S&amp;P 500 Index Fund</strong> <span class="tag buy">PICK 1</span></td><td class="num" colspan="3">Not in fetched dataset — verify</td><td>Broad US large cap (500 stocks)</td><td>Tactical core, following the guidance's "S&amp;P 500 over Nasdaq today"</td></tr>
+    <tr><td><strong>Invesco India – Invesco Global Equity Income FoF</strong> <span class="tag buy">PICK 2</span></td><td class="num">21.4%</td><td class="num">23.6%</td><td class="num">16.5%</td><td>Global dividend / value</td><td>Low-overlap diversifier, not dependent on the AI trade</td></tr>
+    <tr class="small"><td>Invesco EQQQ Nasdaq-100 FoF / Axis Nasdaq-100 FoF (long-term core)</td><td class="num">14.7% / 14.5%</td><td class="num">26.5% / 26.1%</td><td class="num">—</td><td>US tech growth</td><td>Shift SIPs back here once AI valuations cool</td></tr>
+    <tr class="small"><td>Mirae S&amp;P 500 Top 50 ETF FoF (avoid for now)</td><td class="num">36.6%</td><td class="num">44.4%</td><td class="num">26.5%</td><td>Mega-cap concentrated</td><td>The concentrated AI trade the guidance warns against chasing</td></tr>
+  </table>
+  <div class="pick">
+    <ul class="tight">
+      <li><strong>Holding overlap: <span class="ov ov-low">est. 10–20%</span>. Passes the gate (estimated).</strong> mfanalyser can't compute stock-level overlap for overseas FoFs because they disclose fund units, not stocks. The S&amp;P 500 is US mega-cap and tech heavy. The Global Equity Income fund holds dividend payers across the US and Europe, with little exposure to the Magnificent 7. Confirm using the underlying funds' factsheets. Avoid pairing the S&amp;P 500 with a Nasdaq-100 fund: by weight, roughly half of the S&amp;P 500 is in Nasdaq-100 stocks.</li>
+      <li><strong>Check before investing:</strong> overseas funds periodically stop accepting new money when the industry's RBI/SEBI overseas investment limit is reached. Check each AMC's notice. If a fund is closed, a US-listed ETF through LRS is the alternative (paperwork and tax are more complex).</li>
+      <li><strong>Tax:</strong> overseas FoFs are taxed as non-equity. Long-term gains (held over 24 months) are taxed at 12.5% without indexation; short-term gains at your slab rate. Plan to hold them for more than 2 years.</li>
+      <li><strong>Changed in Rev. 3:</strong> Rev. 2 counted ~4% indirect US exposure from Parag Parikh's foreign stocks. PPFAS's 31 Oct filing no longer shows them separately (cash 13.3%), and industry-wide Alphabet holdings fell ~₹11,744 cr in October. Until the PPFAS factsheet confirms otherwise, <strong>count zero indirect US exposure</strong> and fund the full 15% through the two picks.</li>
+      <li>Invest the 15% through an <strong>STP over 6 months</strong>: AI-driven valuations are high, and the guidance expects a slowdown in AI capex.</li>
+    </ul>
+  </div>
+
+  <!-- MULTI ASSET -->
+  <h3>7.6 Multi asset allocation (for goals 3–5 years away; 0% in the aggressive core)</h3>
+  <table>
+    <tr><th>Fund</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th class="num">SD</th><th class="num">Sortino</th><th class="num">Alpha</th><th class="num">Up cap.</th><th class="num">Down cap.</th><th class="num">Max DD</th><th class="num">1Y roll med / worst</th></tr>
+    <tr><td><strong>WhiteOak Capital Multi Asset Allocation</strong> <span class="tag buy">PICK 1 (3.5 yrs)</span></td><td class="num">8.8%</td><td class="num">16.7%</td><td class="num">—</td><td class="num">5.5</td><td class="num">3.05</td><td class="num">7.69</td><td class="num">63%</td><td class="num">0.7%</td><td class="num">−6.1%</td><td class="num">17.7 / +5.2</td></tr>
+    <tr class="small"><td>ICICI Pru Multi Asset Allocation (alternate)</td><td class="num">2.5%</td><td class="num">14.6%</td><td class="num">14.8%</td><td class="num">9.2</td><td class="num">1.24</td><td class="num">4.59</td><td class="num">75%</td><td class="num">37%</td><td class="num">−30.6%</td><td class="num">15.4 / −25.4</td></tr>
+    <tr><td><strong>Nippon India Multi Asset Allocation</strong> <span class="tag buy">PICK 2</span></td><td class="num">7.9%</td><td class="num">18.6%</td><td class="num">14.6%</td><td class="num">9.9</td><td class="num">1.89</td><td class="num">8.76</td><td class="num">87%</td><td class="num">28%</td><td class="num">−10.8%</td><td class="num">16.9 / −2.3</td></tr>
+    <tr class="small"><td>HSBC Multi Asset Allocation (2.7 yrs, rejected)</td><td class="num">11.4%</td><td class="num">—</td><td class="num">—</td><td class="num">14.3</td><td class="num">0.80</td><td class="num">8.77</td><td class="num">100%</td><td class="num">44%</td><td class="num">−18.7%</td><td class="num">10.6 / −1.2</td></tr>
+    <tr class="small"><td>Quant Multi Asset Allocation (high-risk alternate)</td><td class="num">10.9%</td><td class="num">21.3%</td><td class="num">17.9%</td><td class="num">11.6</td><td class="num">2.31</td><td class="num">12.02</td><td class="num">104%</td><td class="num">32%</td><td class="num">−44.8%</td><td class="num">10.2 / −40.5</td></tr>
+  </table>
+  <div class="pick">
+    <ul class="tight">
+      <li><strong>WhiteOak Capital MAAF</strong> (launched May 2023) is a low-volatility income-plus-growth fund: 28% equity, 34% debt, 20% REITs/InvITs, 4.2% gold, 14% cash (31 Oct). It has the best Sortino in the category (3.05), the lowest SD (5.5), max drawdown only −6.1%, and down capture of just 0.7%. <strong>None of its rolling 1-year periods has ended in a loss</strong> (worst +5.2%). Trade-off: up capture is only 63%, so it lags in strong equity rallies, which is the right trade-off for 3–5-year goal money.</li>
+      <li><strong>Nippon India MAAF</strong> has had the shallowest drawdown among the top funds (−10.8%), alpha of 8.76, Sortino 1.89, and only 28% down capture. Its worst rolling year was −2.3%, and only 0.8% of rolling 1-year periods ended in a loss. It holds 7.5% gold and 2.2% silver ETFs, which adds a different kind of diversification.</li>
+      <li><strong>Holding overlap: <span class="ov ov-low">17.0%</span> (36 common securities). This is about half the ICICI–Nippon pair (30.5%).</strong> Nippon is equity- and commodity-led (59% equity, 7.5% gold, 2.2% silver). WhiteOak is debt- and REIT/InvIT-led. The two complement each other: Nippon for growth, WhiteOak for stability.</li>
+      <li><strong>HSBC MAAF (2.7 yrs, newly eligible):</strong> rejected. Alpha 8.77 is strong, but it is 72.6% equity with SD 14.3 and Sortino 0.80, so it behaves like an equity fund.</li>
+      <li><strong>ICICI Pru MAAF moves to alternate.</strong> Use it if you want a 13.9-year track record (Sortino 1.24, down capture 37%).</li>
+      <li><strong>Quant MAAF:</strong> its headline numbers are the best, but it has 26% cash, only about 18 effective stocks, a −44.8% historical drawdown and a volatile rolling-return history. It is not suitable as a "stability" fund. You also held a Quant scheme (Quantamental) already.</li>
+    </ul>
+  </div>
+
+  <!-- HYBRID -->
+  <h3>7.7 Hybrid (for goals 1–3 years away; 0% in the aggressive core)</h3>
+  <table>
+    <tr><th>Fund</th><th class="num">1Y</th><th class="num">3Y</th><th class="num">5Y</th><th class="num">SD</th><th class="num">Sortino</th><th class="num">Alpha</th><th class="num">Up cap.</th><th class="num">Down cap.</th><th class="num">Info ratio</th><th class="num">Max DD</th><th class="num">1Y roll med / worst</th></tr>
+    <tr><td><strong>Bandhan Aggressive Hybrid</strong> <span class="tag buy">PICK 1</span></td><td class="num">9.3%</td><td class="num">16.4%</td><td class="num">12.2%</td><td class="num">12.9</td><td class="num">1.11</td><td class="num">5.74</td><td class="num">99%</td><td class="num">64%</td><td class="num">1.06</td><td class="num">−31.6%</td><td class="num">9.9 / −26.6</td></tr>
+    <tr><td><strong>ICICI Pru Aggressive Hybrid</strong> <span class="tag buy">PICK 2</span></td><td class="num">1.8%</td><td class="num">14.0%</td><td class="num">13.7%</td><td class="num">10.8</td><td class="num">1.04</td><td class="num">3.90</td><td class="num">88%</td><td class="num">59%</td><td class="num">0.75</td><td class="num">−30.7%</td><td class="num">14.2 / −25.1</td></tr>
+    <tr class="small"><td>Edelweiss Aggressive Hybrid (dropped)</td><td class="num">2.6%</td><td class="num">12.2%</td><td class="num">11.7%</td><td class="num">11.6</td><td class="num">0.71</td><td class="num">2.65</td><td class="num">88%</td><td class="num">67%</td><td class="num">0.57</td><td class="num">−28.6%</td><td class="num">9.2 / −24.3</td></tr>
+    <tr class="small"><td>Baroda BNP Paribas BAF (dropped: 3 of 4 managers new)</td><td class="num">5.5%</td><td class="num">13.0%</td><td class="num">11.1%</td><td class="num">12.0</td><td class="num">0.78</td><td class="num">3.11</td><td class="num">90%</td><td class="num">67%</td><td class="num">0.59</td><td class="num">−20.7%</td><td class="num">13.0 / −11.6</td></tr>
+    <tr class="small"><td>HDFC Balanced Advantage (BAF alternate)</td><td class="num">0.9%</td><td class="num">12.1%</td><td class="num">14.0%</td><td class="num">10.7</td><td class="num">0.77</td><td class="num">2.24</td><td class="num">83%</td><td class="num">64%</td><td class="num">0.35</td><td class="num">−34.2%</td><td class="num">13.1 / −30.4</td></tr>
+  </table>
+  <div class="pick">
+    <ul class="tight">
+      <li><strong>Change from the first draft:</strong> the Edelweiss Aggressive Hybrid + Baroda BAF pair was replaced. You can't measure overlap across categories (aggressive hybrid vs BAF), and Edelweiss's measured metrics were weak.</li>
+      <li><strong>Bandhan Aggressive Hybrid</strong> has the best alpha (5.74), Sortino (1.11) and information ratio (1.06) of the measured hybrids, with nearly full up capture and only 64% down capture.</li>
+      <li><strong>ICICI Pru Aggressive Hybrid</strong> has the lowest volatility (10.8), the lowest down capture (59%), the best rolling median (14.2%), and a 13.8-year record on ₹52k cr AUM.</li>
+      <li><strong>Holding overlap: <span class="ov ov-mod">33.6%</span> (31 common stocks). Passes the gate.</strong> Overlap is concentrated in Nifty heavyweights (ICICI, HDFC Bank, Reliance, NTPC). Bandhan holds 12.7% in AAA corporate bonds; ICICI holds more government securities.</li>
+      <li>If you prefer funds that move between equity and debt by model, HDFC BAF is the alternate. <strong>Baroda BNP Paribas BAF is no longer recommended as an alternate:</strong> 3 of its 4 managers joined in the last quarter (see Section 7.0).</li>
+      <li>Per the guidance, money needed within a year belongs in arbitrage funds (30% tax bracket) or money market funds, not hybrids.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7. SIF -->
+<section id="sif">
+  <h2>8. Specialized Investment Funds (SIF)</h2>
+  <p>SEBI created SIFs in 2025 as a category between mutual funds and PMS/AIF. They allow limited long-short and derivative strategies, require a <strong>minimum investment of ₹10 lakh per investor per AMC</strong>, and are taxed like mutual funds based on their equity share.</p>
+  <table>
+    <tr><th>Aspect</th><th>Assessment for this portfolio</th></tr>
+    <tr><td>Relevant strategies</td><td>Equity long-short, hybrid long-short, ex-top-100 long-short</td></tr>
+    <tr><td>Examples launched</td><td>SBI (Magnum SIF), Quant (qSIF), Edelweiss (Altiva SIF), Tata (Titanium SIF), ITI (Diviniti). <em>Check current schemes, NAVs and minimums on each AMC's site.</em></td></tr>
+    <tr><td>Track record</td><td>Mostly under 18 months, too short for rolling-return, alpha or capture analysis.</td></tr>
+    <tr><td>Fit</td><td>Better as a <em>replacement for the hybrid sleeve</em> (lower-volatility, partly hedged equity) than for the aggressive equity core.</td></tr>
+    <tr><td>Recommendation</td><td><span class="tag watch">WATCH</span> Not now. Revisit when a scheme has 12+ months of NAV history through at least one market correction, and only if you can put ≥₹10 L into it while keeping it at ≤10% of the portfolio. At the current corpus (₹23 L), ₹10 L would be 43%, which is too concentrated.</td></tr>
+  </table>
+</section>
+
+<!-- 8. MODEL -->
+<section id="model">
+  <h2>9. Target model portfolio &amp; SIP split</h2>
+  <table>
+    <tr><th>Sleeve</th><th>Fund</th><th>AMC</th><th>Style</th><th class="num">Target %</th><th class="num">Target ₹ (on ₹23.26 L)</th><th class="num">SIP split %</th></tr>
+    <tr><td rowspan="2">Large</td><td>HDFC Flexi Cap</td><td>HDFC</td><td>Value / contra</td><td class="num">11.7%</td><td class="num">2,72,000</td><td class="num">12%</td></tr>
+    <tr><td>Parag Parikh Flexi Cap</td><td>PPFAS</td><td>Quality / value (foreign stocks: verify)</td><td class="num">11.7%</td><td class="num">2,71,000</td><td class="num">11%</td></tr>
+    <tr><td rowspan="2">Mid</td><td>HSBC Midcap</td><td>HSBC</td><td>Momentum / growth</td><td class="num">11.7%</td><td class="num">2,72,000</td><td class="num">12%</td></tr>
+    <tr><td>WhiteOak Capital Mid Cap</td><td>WhiteOak</td><td>Quality-growth, broad</td><td class="num">11.7%</td><td class="num">2,71,000</td><td class="num">11%</td></tr>
+    <tr><td rowspan="2">Small</td><td>Bandhan Small Cap</td><td>Bandhan</td><td>Broad growth</td><td class="num">11.7%</td><td class="num">2,72,000</td><td class="num">12%</td></tr>
+    <tr><td>Motilal Oswal Small Cap <span class="tag buy">NEW</span><br><span class="small">(fallback: Invesco India Small Cap)</span></td><td>Motilal Oswal</td><td>Concentrated growth</td><td class="num">11.7%</td><td class="num">2,71,000</td><td class="num">12%</td></tr>
+    <tr><td rowspan="2">US / Global</td><td>Motilal Oswal S&amp;P 500 Index</td><td>Motilal</td><td>Broad US passive</td><td class="num">9.0%</td><td class="num">2,09,000</td><td class="num">9%</td></tr>
+    <tr><td>Invesco Global Equity Income FoF</td><td>Invesco</td><td>Global dividend / value</td><td class="num">6.0%</td><td class="num">1,40,000</td><td class="num">6%</td></tr>
+    <tr><td>Gold</td><td>Gold ETF or UTI Gold ETF FoF</td><td>Nippon / UTI</td><td>Passive gold</td><td class="num">15.0%</td><td class="num">3,49,000</td><td class="num">15%</td></tr>
+    <tr><td colspan="4"><strong>Total</strong> (9 schemes, 8 AMCs; largest AMC is Motilal Oswal at 20.7% across two different schemes — acceptable because scheme assets are held by a custodian, but you can swap the S&amp;P 500 route to another AMC if you prefer)</td><td class="num"><strong>100%</strong></td><td class="num"><strong>23,27,000</strong></td><td class="num"><strong>100%</strong></td></tr>
+  </table>
+  <div class="callout good"><strong>Expected effect:</strong> large/mid/small move to roughly equal weights, which per the guidance gives about large-cap risk with about mid-cap returns. US and gold provide a buffer against the rupee and a crisis reserve. The style mix becomes value (L) + momentum/quality (M) + growth (S). Thematic exposure goes from 14% to 0%.</div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h4>Model portfolio (target %)</h4>
+      <div class="chart-box"><canvas id="chModel"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h4>Current vs target by sleeve (look-through, %)</h4>
+      <div class="chart-box"><canvas id="chSleeve"></canvas></div>
+    </div>
+  </div>
+
+  <h3>SIP changes (as % of your total monthly SIP)</h3>
+  <p class="small">The Oct snapshot shows holdings, not SIP amounts, so changes are given as a share of your total monthly SIP. Keep the total SIP amount the same (or step it up) and re-point it as below.</p>
+  <table>
+    <tr><th>Scheme</th><th>Action</th><th class="num">New share of total SIP</th><th>Note</th></tr>
+    <tr><td>Quant Quantamental, Groww Defence FoF, UTI Nifty200 Momentum 30, MO BSE Enhanced Value Index</td><td><span class="tag exit">STOP (−100%)</span></td><td class="num">0%</td><td>Thematic / sub-scale; holdings sold in Phase 1</td></tr>
+    <tr><td>Nippon India Large Cap</td><td><span class="tag exit">STOP (−100%)</span></td><td class="num">0%</td><td>Replaced by HDFC Flexi Cap</td></tr>
+    <tr><td>Axis Small Cap, Helios Flexi Cap, Kotak Large &amp; Mid Cap</td><td><span class="tag exit">STOP (−100%)</span></td><td class="num">0%</td><td>Holdings kept until Phase 2 (tax), no new money</td></tr>
+    <tr><td>Parag Parikh Flexi Cap</td><td><span class="tag trim">REDUCE</span></td><td class="num">11%</td><td>From the largest SIP to one of nine equal-ish SIPs</td></tr>
+    <tr><td>HDFC Flexi Cap</td><td><span class="tag buy">START</span></td><td class="num">12%</td><td>On watch (new manager)</td></tr>
+    <tr><td>HSBC Midcap / WhiteOak Capital Mid Cap</td><td><span class="tag buy">START</span></td><td class="num">12% / 11%</td><td>Mid sleeve 23%</td></tr>
+    <tr><td>Bandhan Small Cap / Motilal Oswal Small Cap</td><td><span class="tag buy">START</span></td><td class="num">12% / 12%</td><td>Motilal only after the manager check; until then send its 12% to Invesco India Small Cap</td></tr>
+    <tr><td>Motilal Oswal S&amp;P 500 / Invesco Global Equity Income FoF</td><td><span class="tag buy">START</span></td><td class="num">9% / 6%</td><td>Check that the overseas fund is accepting SIPs</td></tr>
+    <tr><td>Gold ETF FoF (UTI) or Gold ETF</td><td><span class="tag buy">START</span></td><td class="num">15%</td><td>One gold route only</td></tr>
+    <tr><td colspan="2"><strong>Total</strong></td><td class="num"><strong>100%</strong></td><td>Equity India 70% · US/Global 15% · Gold 15%</td></tr>
+  </table>
+</section>
+
+<!-- 9. TRANSITION -->
+<section id="transition">
+  <h2>10. Transition plan (tax-aware, two financial years)</h2>
+  <div class="callout">
+    <strong>Tax assumptions (FY 2026-27, verify with your CA):</strong> equity LTCG (held over 12 months) is taxed at 12.5% above ₹1.25 L a year; equity STCG at 20%. Losses can be set off (short-term losses against any gains, long-term losses against long-term gains only). Phase 1 is sized to keep net LTCG <strong>below the ₹1.25 L exemption</strong>; Phase 2 uses the fresh exemption from 1 Apr 2027.
+  </div>
+
+  <h3>Phase 1 — Nov 2026 to Mar 2027 (FY 26-27)</h3>
+  <table>
+    <tr><th>Sell</th><th class="num">Amount ₹</th><th class="num">Est. gain / (loss) ₹</th><th>Type</th><th>Note</th></tr>
+    <tr><td>Quant Quantamental (full)</td><td class="num">3,15,440</td><td class="num pos">32,474</td><td>LTCG</td><td>Held since Feb-24</td></tr>
+    <tr><td>Nippon India Large Cap (full)</td><td class="num">2,44,921</td><td class="num pos">26,634</td><td>LTCG</td><td>Held since Sep-23</td></tr>
+    <tr><td>UTI Nifty200 Momentum 30 (full)</td><td class="num">79,032</td><td class="num neg">(6,964)</td><td>LTCL</td><td>Offsets LTCG</td></tr>
+    <tr><td>MO BSE Enhanced Value Index (full)</td><td class="num">29,344</td><td class="num neg">(1,154)</td><td>STCL</td><td>Check exit load</td></tr>
+    <tr><td>Groww Defence ETF FoF (full)</td><td class="num">16,776</td><td class="num neg">(≈1,700)</td><td>STCL</td><td>Check exit load</td></tr>
+    <tr><td>Parag Parikh Flexi Cap (partial)</td><td class="num">3,00,000</td><td class="num pos">≈30,000</td><td>LTCG</td><td>About 10% of value is gain; sell the oldest units first (FIFO)</td></tr>
+    <tr><td>Axis Small Cap (partial)</td><td class="num">2,50,000</td><td class="num pos">≈33,000</td><td>LTCG</td><td>About 13% of value is gain</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>≈12,35,500</strong></td><td class="num"><strong>Net LTCG ≈ 1.15 L</strong></td><td colspan="2">Stays within the ₹1.25 L exemption; STCL of about ₹2.9 k carried forward or set off</td></tr>
+  </table>
+  <table>
+    <tr><th>Deploy</th><th class="num">Amount ₹</th><th>How</th></tr>
+    <tr><td>Gold ETF / UTI Gold ETF FoF</td><td class="num">3,49,000</td><td>3 monthly tranches (Nov, Dec, Jan); tranche 1 benefits from the 7% gold dip</td></tr>
+    <tr><td>Motilal S&amp;P 500 + Invesco Global Equity Income</td><td class="num">3,49,000</td><td>Park in a liquid/arbitrage fund, then STP over 6 months (60:40 split)</td></tr>
+    <tr><td>HDFC Flexi Cap</td><td class="num">2,72,000</td><td>STP over 3 months (changed from lump sum in Rev. 2 because of the recent manager change; replaces Nippon Large Cap)</td></tr>
+    <tr><td>HSBC Midcap + WhiteOak Capital Mid Cap</td><td class="num">2,65,500</td><td>STP over 3 months, equal split</td></tr>
+  </table>
+
+  <h3>Phase 2 — Apr 2027 to Jun 2027 (FY 27-28)</h3>
+  <table>
+    <tr><th>Sell</th><th class="num">Approx ₹</th><th>Deploy into</th></tr>
+    <tr><td>Parag Parikh Flexi Cap (down to target)</td><td class="num">≈2,68,000</td><td>Mid-cap top-up (HSBC / WhiteOak Mid)</td></tr>
+    <tr><td>Axis Small Cap (remaining, unless the 6-month review keeps it)</td><td class="num">≈3,53,000</td><td>Bandhan Small Cap + Motilal Oswal Small Cap (STP over 3–6 months)</td></tr>
+    <tr><td>Helios Flexi Cap (all lots past 12 months)</td><td class="num">≈1,26,000</td><td>Bandhan / Motilal Oswal Small Cap</td></tr>
+    <tr><td>Kotak Large &amp; Mid Cap (after 12 months, Jan-27 onward)</td><td class="num">≈72,000</td><td>Bandhan / Motilal Oswal Small Cap</td></tr>
+  </table>
+  <p class="small">Amounts will change with market movements. Rebalance to the <em>percentages</em> in Section 9, not these rupee figures. Stop all SIPs in exit/run-down schemes now and redirect them using the SIP split in Section 9 (start the Motilal Oswal Small Cap SIP only after the manager check in Section 7.0). If the tax-free switching proposal is notified, use it for Phase 2.</p>
+</section>
+
+<!-- 11. REBALANCING -->
+<section id="rebal">
+  <h2>11. Rebalancing rules</h2>
+  <p>Rebalancing keeps the portfolio at the risk you chose. It forces you to sell what has run up and buy what has fallen, which is the opposite of what feels comfortable. The rules below are written so that each month's decision is mechanical.</p>
+
+  <h3>11.1 Strategic rebalancing (the default)</h3>
+  <table>
+    <tr><th>Sleeve</th><th class="num">Target</th><th class="num">Band (act outside this)</th><th>Within the sleeve</th></tr>
+    <tr><td>Large cap (HDFC Flexi + PPFAS)</td><td class="num">23.3%</td><td class="num">18.3 – 28.3%</td><td rowspan="3">Two funds stay roughly 50:50; act only if one fund is above 60% of its sleeve</td></tr>
+    <tr><td>Mid cap (HSBC + WhiteOak)</td><td class="num">23.3%</td><td class="num">18.3 – 28.3%</td></tr>
+    <tr><td>Small cap (Bandhan + Motilal)</td><td class="num">23.3%</td><td class="num">18.3 – 28.3%</td></tr>
+    <tr><td>US / Global (S&amp;P 500 + Global Equity Income)</td><td class="num">15%</td><td class="num">11 – 19%</td><td>60:40 split</td></tr>
+    <tr><td>Gold</td><td class="num">15%</td><td class="num">11 – 20%</td><td>One route; trim above 20% (Section 12.5)</td></tr>
+  </table>
+  <ol>
+    <li><strong>When to look:</strong> every month (drift check in the review). <strong>When to act:</strong> at the two scheduled rebalances, <strong>April</strong> (fresh ₹1.25 L LTCG exemption) and <strong>October</strong>, or at any time a sleeve breaks its band or the crisis rule (11.2) triggers.</li>
+    <li><strong>Order of tools (cheapest first):</strong>
+      <ol type="a">
+        <li>Redirect the next SIPs to the underweight sleeve (no tax, no exit load). This usually fixes small drifts within a quarter.</li>
+        <li>Direct any lump sum or bonus to the underweight sleeve.</li>
+        <li>Only then switch/sell from the overweight sleeve: units held over 12 months first (equity LTCG 12.5% above ₹1.25 L), never units under 12 months (20% STCG plus ~1% exit load), and book losses in the same year to offset gains.</li>
+      </ol></li>
+    <li><strong>Rebalance back to target, not to the band edge.</strong> Partial fixes leave you rebalancing again a month later.</li>
+    <li><strong>Hybrid and multi-asset funds</strong> (goal money) are rebalanced inside the fund by the AMC; treat them as separate goal buckets, not part of the bands.</li>
+  </ol>
+
+  <h3>11.2 Crisis rebalancing: using gold as the reserve (from the PowerUp guidance)</h3>
+  <table>
+    <tr><th>Trigger</th><th>Action</th></tr>
+    <tr><td>Nifty Midcap 150 or Smallcap 250 down ≥ 20% from its peak</td><td>Move 5 pp from gold to the most-fallen Indian sleeve (usually small or mid). Keep SIPs running.</td></tr>
+    <tr><td>Down ≥ 30% from peak, or MOVE above 120 at the same time as a ≥ 20% fall</td><td>Move another 5 pp (gold can go as low as 5% temporarily).</td></tr>
+    <tr><td>Indian equity back at or above target</td><td>Refill gold to 15% through SIPs first, then at the next April/October rebalance.</td></tr>
+    <tr><td>Gold above 20% after a gold rally</td><td>Trim to 15% and move the money to the most underweight sleeve.</td></tr>
+  </table>
+
+  <h3>11.3 Pacing overlay: valuation, liquidity and bond volatility (from the new Guidance notes)</h3>
+  <p>The MetaCaps <em>Alpha</em> note rebalances the <strong>whole</strong> portfolio between the Nifty and a liquid fund every month:</p>
+  <table>
+    <tr><th>Step</th><th>Condition (first trading day of the month)</th><th class="num">Nifty share in the model</th></tr>
+    <tr><td>1. Liquidity</td><td>Fed balance sheet up ≥ 25% vs a year ago (money printing)</td><td class="num">100% (valuation ignored)</td></tr>
+    <tr><td rowspan="5">2. Otherwise, valuation</td><td>Nifty PE ≥ 28</td><td class="num">0%</td></tr>
+    <tr><td>PE 23 – 28</td><td class="num">25%</td></tr>
+    <tr><td>PE 18 – 23 <strong>(today: 20.49)</strong></td><td class="num">50%</td></tr>
+    <tr><td>PE 15 – 18</td><td class="num">75%</td></tr>
+    <tr><td>PE ≤ 15</td><td class="num">100%</td></tr>
+  </table>
+  <p>The note reports that, historically, this raised the worst 5-year SIP outcome in the Nifty from −5.8% to +6.4% a year and the median from 12.1% to 15.9%. <strong>This report does not apply it to your core portfolio</strong>, for four reasons:</p>
+  <ul class="tight">
+    <li>Moving between equity funds and a liquid fund every month triggers capital-gains tax and exit loads in mutual funds. The note relies on ULIP fund switches, which are tax-free, and <strong>ULIPs are excluded</strong> by your Guidance point.</li>
+    <li>The PE bands were set on pre-2021 standalone PEs. Today's consolidated PE reads ~10–15% lower, so the bands would need re-basing before use.</li>
+    <li>The rule was tested only on the Nifty 50. Your portfolio is 70% Indian equity across large, mid and small caps plus 30% gold and global equity, which already diversifies away much of the drawdown the rule tries to avoid.</li>
+    <li>You are an aggressive investor with an 8+ year horizon; being 0–50% in equity for long stretches (PE was above 23 for most of 2017–2021) would risk missing compounding.</li>
+  </ul>
+  <p>Instead the overlay changes <strong>only the pace of new money and lump-sum STPs</strong>, never the targets:</p>
+  <table>
+    <tr><th>Reading</th><th>Lump sums / STP tranches</th><th>SIPs</th><th>Bands</th></tr>
+    <tr><td>Fed balance sheet ≥ +25% YoY</td><td>Deploy fast (1–2 months)</td><td>Continue; step up if possible</td><td>Let equity run to the top of its band before trimming</td></tr>
+    <tr><td>PE ≤ 18 (consolidated)</td><td>Deploy fast (1–2 months)</td><td>Continue; step up</td><td>Rebalance into equity at once if below target</td></tr>
+    <tr class="mgr-new"><td><strong>PE 18 – 23 (today)</strong></td><td><strong>Normal schedule (3–6 months)</strong></td><td><strong>Continue unchanged</strong></td><td><strong>Normal ±5 pp</strong></td></tr>
+    <tr><td>PE 23 – 26</td><td>Stretch to 6–12 months</td><td>Continue unchanged</td><td>Trim equity at the top of the band</td></tr>
+    <tr><td>PE &gt; 26</td><td>Park lump sums in arbitrage/liquid; deploy only on 10% dips</td><td>Continue unchanged</td><td>Rebalance equity to 5 pp below target into gold / arbitrage</td></tr>
+    <tr><td>MOVE &gt; 100 and rising</td><td>Hold the next tranche in the liquid fund (max 1 month)</td><td>Continue</td><td>No change</td></tr>
+    <tr><td>MOVE falls back below 100 after a spike</td><td>Release held tranches (historically, rebounds followed)</td><td>Continue</td><td>No change</td></tr>
+  </table>
+  <div class="callout"><strong>Today's read (13 Nov 2026):</strong> Fed +2.7% YoY (no override) · PE 20.49 (fair band) · MOVE 98.8 (just below 100 after peaking at 113.6). <strong>Action:</strong> keep the Phase 1 STPs on their planned schedule (gold tranche 2 in Dec, US and mid-cap STPs monthly). Hold a tranche only if MOVE closes above ~105 in the week before it. No rebalancing trades needed beyond the Phase 1 plan.</div>
+
+  <h3>11.4 Rebalancing calendar</h3>
+  <table>
+    <tr><th>When</th><th>What</th></tr>
+    <tr><td>Monthly (first week)</td><td>Update the indicator dashboard (PE, Fed YoY, MOVE), check sleeve drift, redirect SIPs, release/hold STP tranches</td></tr>
+    <tr><td>Monthly (~10th, after AMC disclosures)</td><td>Overlap and fund-manager check (Section 12)</td></tr>
+    <tr><td>Quarterly</td><td>Fund health: alpha, Sortino, capture ratios, rolling returns</td></tr>
+    <tr><td>April</td><td>Main rebalance using the new financial year's LTCG exemption (Phase 2 in 2027)</td></tr>
+    <tr><td>October</td><td>Second rebalance, if any sleeve is still outside its band after SIP redirection</td></tr>
+    <tr><td>Any time</td><td>Crisis rule (11.2) or a band breach of more than 5 pp</td></tr>
+  </table>
+</section>
+
+<!-- 12. MONTH ON MONTH -->
+<section id="mom">
+  <h2>12. Month-on-month review framework</h2>
+  <div class="callout"><strong>This is Report #1 (baseline), Rev. 4.</strong> No earlier month's recommendation exists, so the Oct 2026 snapshot is the starting point. Rev. 3 and Rev. 4 are intra-month refreshes on the same snapshot (2-year rule, 31 Oct filings, indicator charts and rebalancing rules). In each following month, upload the new snapshot and compare it with this report using the steps below.</div>
+
+  <h3>12.1 Monthly checklist (in this order)</h3>
+  <ol>
+    <li><strong>Execution check.</strong> Were last month's actions done? Fill in the decision log below.</li>
+    <li><strong>Allocation drift.</strong> Compare each sleeve's actual % with its target. Act only if a sleeve is outside <strong>±5 pp</strong>. Fix drift by redirecting SIPs first and selling only if that isn't enough.</li>
+    <li><strong>Fund health (quarterly in depth, monthly glance).</strong> For each fund, re-pull 3Y alpha, Sortino, down capture, rolling returns and cash level.</li>
+    <li><strong>Holding overlap check (monthly, after AMC portfolio disclosures around the 10th).</strong> Re-read the overlap % for each pair on the mfanalyser compare page and update the overlap row in the tracker. Investigate if any pair rises above 40%; act if it goes above 50%.</li>
+    <li><strong>Qualitative events.</strong> Fund manager change, style drift (portfolio P/E or P/B moving sharply), closure to new money, a merger, or AUM ballooning in a small-cap fund.</li>
+    <li><strong>Market regime.</strong> Refresh the four charts in Section 3.1 (Nifty PE, Nifty vs PE, Fed balance sheet YoY, MOVE vs Nifty), plus FPI flows, crude, the rupee and the gold trend. Apply the pacing overlay in Section 11.3: change the <em>pace</em> of STPs, not the targets.</li>
+    <li><strong>Tax calendar.</strong> Track LTCG used this financial year and any lots crossing 12 or 24 months.</li>
+  </ol>
+
+  <h3>12.2 Fund replacement triggers (all must be considered together)</h3>
+  <table>
+    <tr><th>Trigger</th><th>Threshold</th><th>Action</th></tr>
+    <tr><td>3Y alpha</td><td>Below 0 for 2 consecutive quarters</td><td>Put on watch, then switch to the listed alternate</td></tr>
+    <tr><td>Down capture</td><td>Above 100% (small/mid) or above 95% (large) for 2 quarters</td><td>Watch</td></tr>
+    <tr><td>Rolling 3Y return vs category median</td><td>Bottom quartile for 4 quarters</td><td>Switch</td></tr>
+    <tr><td>Fund manager change</td><td>Any change in the lead manager</td><td>Review immediately; the fund's past record no longer applies</td></tr>
+    <tr><td>Style drift</td><td>Value fund's P/E converging with growth peers, or a flexi cap drifting above 85% large cap</td><td>Review</td></tr>
+    <tr><td>Holding overlap within a pair</td><td>Above 50% for 2 consecutive monthly disclosures</td><td>Replace the weaker fund with the listed alternate whose overlap is below 50%</td></tr>
+    <tr><td><em>Not</em> a trigger</td><td>1-year underperformance alone, or "it's not in the top 5"</td><td>Do nothing. One or two funds lagging at any time is the point of diversifying styles.</td></tr>
+  </table>
+
+  <h3>12.3 Baseline tracker (copy forward each month)</h3>
+  <table>
+    <tr><th>Metric</th><th class="num">Oct-26 (baseline)</th><th class="num">Target</th><th class="num">Nov-26</th><th class="num">Dec-26</th><th class="num">Jan-27</th></tr>
+    <tr><td>Portfolio value</td><td class="num">₹23.26 L</td><td class="num">—</td><td></td><td></td><td></td></tr>
+    <tr><td>Value-weighted XIRR vs benchmark</td><td class="num">6.1% / 4.3%</td><td class="num">Beat by ≥1.5 pp</td><td></td><td></td><td></td></tr>
+    <tr><td>Large / Mid / Small (look-through)</td><td class="num">50 / 14 / 25</td><td class="num">23 / 23 / 23</td><td></td><td></td><td></td></tr>
+    <tr><td>US / Gold</td><td class="num">4* / 0</td><td class="num">15 / 15</td><td></td><td></td><td></td></tr>
+    <tr><td>Thematic %</td><td class="num">14.3%</td><td class="num">0%</td><td></td><td></td><td></td></tr>
+    <tr><td>Holding overlap L / M / S / MAAF / Hybrid</td><td class="num">30.9 / 22.2 / 8.6 / 17.0 / 33.6</td><td class="num">each &lt; 50%</td><td></td><td></td><td></td></tr>
+    <tr><td>Current-portfolio overlap (Nippon LC ↔ PPFAS)</td><td class="num">37.3%</td><td class="num">exited</td><td></td><td></td><td></td></tr>
+    <tr><td>No. of schemes</td><td class="num">9</td><td class="num">9 (2 per category)</td><td></td><td></td><td></td></tr>
+    <tr><td>Largest single fund %</td><td class="num">36.1% (PPFAS)</td><td class="num">≤ 15%</td><td></td><td></td><td></td></tr>
+    <tr><td>LTCG used FY26-27</td><td class="num">₹0</td><td class="num">≤ ₹1.25 L</td><td></td><td></td><td></td></tr>
+    <tr><td>Fund manager changes in picks (last quarter / &lt;12 m)</td><td class="num">HSBC Mid / HDFC Flexi; Motilal SC unverified</td><td class="num">none new</td><td></td><td></td><td></td></tr>
+    <tr><td>PPFAS cash / foreign stocks</td><td class="num">13.3% / not visible</td><td class="num">confirm</td><td></td><td></td><td></td></tr>
+    <tr><td>Nifty 50 PE (TTM)</td><td class="num">20.49 (13 Nov)</td><td class="num">pacing band</td><td></td><td></td><td></td></tr>
+    <tr><td>Fed balance sheet YoY</td><td class="num">+2.7% ($6.76 T)</td><td class="num">override at ≥ +25%</td><td></td><td></td><td></td></tr>
+    <tr><td>MOVE index</td><td class="num">98.8</td><td class="num">hold tranche if &gt; ~105</td><td></td><td></td><td></td></tr>
+  </table>
+  <p class="small">*US 4% was via PPFAS foreign stocks in the Oct snapshot; it may now be ~0% (see Section 7.5).</p>
+
+  <h3>12.4 Decision log</h3>
+  <table>
+    <tr><th>Date</th><th>Recommendation</th><th>Executed?</th><th>Outcome at next review</th></tr>
+    <tr><td>09-Nov-26</td><td>Phase 1 exits and switches (Section 10); start gold and US STPs; new SIP split</td><td></td><td></td></tr>
+    <tr><td>10-Nov-26</td><td>Rev. 2: manager review added. HDFC Flexi Cap on watch (new manager), deploy via STP; HSBC Midcap co-manager change noted; Baroda BNP BAF dropped as alternate</td><td></td><td></td></tr>
+    <tr><td>13-Nov-26</td><td>Rev. 3: ≥2-year rule applied. Motilal Oswal Small Cap replaces Invesco Small Cap as Pick 2 (subject to manager check); overlaps refreshed on 31 Oct filings; PPFAS foreign-stock/cash flag; US sleeve to be fully funded by dedicated funds; don't accelerate STPs after the 13% rally</td><td></td><td></td></tr>
+    <tr><td>14-Nov-26</td><td>Rev. 4: indicator charts and rebalancing rules added; pacing overlay reads PE 20.49 / Fed +2.7% / MOVE 98.8 → STPs on normal schedule; ULIPs excluded per Guidance. No change to picks or SIP split</td><td></td><td></td></tr>
+    <tr><td>Dec-26</td><td>Gold tranche 2 (hold if MOVE &gt; ~105); review HSBC Midcap (new co-manager) and Bandhan cash deployment; check HDFC Flexi Cap style under Amit Ganatra; confirm PPFAS foreign holdings from the Nov factsheet; check Motilal Small Cap's new positions (Ola Electric, Zetwerk) stay small</td><td></td><td></td></tr>
+    <tr><td>Jan-27</td><td>Gold tranche 3; Kotak L&amp;M passes 12 months; Q3 FY27 quarterly fund review</td><td></td><td></td></tr>
+    <tr><td>Apr-27</td><td>Phase 2 (new LTCG exemption); 6-month decision on keeping or exiting Axis Small Cap</td><td></td><td></td></tr>
+  </table>
+
+  <h3>12.5 How to proceed from month to month</h3>
+  <ul class="tight">
+    <li><strong>If markets fall 15–20% or more:</strong> this is the scenario the gold sleeve is for. Apply the crisis rule in Section 11.2 (5–10 pp from gold into the most-fallen Indian sleeve). Don't stop SIPs.</li>
+    <li><strong>If MOVE spikes above 100–120:</strong> expect Indian equity to fall; hold the next lump-sum tranche, keep SIPs. When MOVE turns decisively down, release held tranches (Section 11.3).</li>
+    <li><strong>If Indian equity rallies 20%+ quickly:</strong> don't chase. Let SIPs continue and rebalance only when the ±5 pp band is breached.</li>
+    <li><strong>If US/AI sells off sharply:</strong> speed up the US STP (buy the dip) and shift future US SIPs toward Nasdaq-100 (the guidance's long-term core).</li>
+    <li><strong>If gold keeps rising:</strong> stay at 15% and trim when it goes above 20%. Don't add beyond target.</li>
+  </ul>
+</section>
+
+<!-- 11. RISKS -->
+<section id="risks">
+  <h2>13. Risks &amp; what would change the view</h2>
+  <table>
+    <tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+    <tr><td>Small/mid-cap drawdown (index max DD −60% / −43% historically)</td><td>Hits about 47% of the portfolio</td><td>8+ year horizon; gold reserve; funds chosen for down capture of 80–96%</td></tr>
+    <tr><td>Short track record. Rev. 3 allows funds with ≥2 years: Motilal Oswal Small Cap 2.9 yrs, WhiteOak MAAF 3.5 yrs, HSBC Midcap 4.0 yrs, WhiteOak Mid Cap 4.2 yrs. None of these has lived through a deep, long bear market, and Motilal's ratios use only 34 months.</td><td>Metrics may not survive a full cycle</td><td>Quarterly review; each has a long-history alternate named (Invesco Small Cap, HDFC Mid Cap, ICICI Pru MAAF)</td></tr>
+    <tr><td>Fund manager change (HDFC Flexi Cap new sole manager; HSBC Midcap new co-manager; Motilal Small Cap not yet verified)</td><td>Past metrics may not repeat</td><td>Watch status, STP entry, named fallbacks (ICICI Pru Value / Helios Flexi, Invesco Mid Cap, Invesco Small Cap), monthly manager check</td></tr>
+    <tr><td>Chasing the rally (Nifty 50 +13% in a month)</td><td>Buying at a short-term high</td><td>Keep STP schedules unchanged; lump sums parked in liquid/arbitrage funds first</td></tr>
+    <tr><td>Overseas fund closures (RBI limits)</td><td>Can't invest in the US sleeve</td><td>Alternate AMCs, a Nasdaq FoF, or LRS route</td></tr>
+    <tr><td>Concentrated AI rally reverses</td><td>US sleeve drawdown</td><td>Broad S&amp;P 500 plus a global dividend fund instead of mega-cap tech</td></tr>
+    <tr><td>Rupee appreciation (REER mean-reversion)</td><td>Rupee returns on US and gold fall</td><td>Accepted cost of the hedge; capped at 30%</td></tr>
+    <tr><td>Tax-rule changes</td><td>Transition cost changes</td><td>Phased plan; re-plan if the switching proposal is notified</td></tr>
+    <tr><td>Behaviour (selling in a downturn)</td><td>The largest driver of returns, per the guidance</td><td>Written rules (Sections 11–12), decision log, no action on 1-year noise</td></tr>
+    <tr><td>US bond-market stress / US recession (MOVE &gt; 100; Guidance author expects a recession around Dec 2026)</td><td>Sharp Indian equity drawdown</td><td>Gold + global sleeves (30%), crisis rule (11.2), STP hold rule (11.3)</td></tr>
+  </table>
+</section>
+
+<!-- 12. SOURCES -->
+<section id="sources">
+  <h2>14. Sources, assumptions &amp; disclaimer</h2>
+  <ul class="tight">
+    <li><strong>Portfolio:</strong> SnapshotOct2026.png (an overlay partly hides the Defence FoF invested value; it is estimated).</li>
+    <li><strong>Framework:</strong> MutualFund.md (parameters, guidelines, categories, charts, rebalancing) and the Guidance folder: PowerUp.md (allocation, style mapping, review philosophy), MetaCaps.AI.Alpha.md (Fed balance-sheet + Nifty PE switching rule; Guidance point "Don't suggest ULIPs") and MetaCaps.AI.MoveIndex.md (MOVE index vs Nifty).</li>
+    <li><strong>Market indicators (Rev. 4):</strong> Nifty PE, P/B, dividend yield and 1Y/3Y/5Y/10Y medians from <a href="https://www.niftyperatio.com/">niftyperatio.com</a> and <a href="https://nifty-pe-ratio.com/">nifty-pe-ratio.com</a> (13 Nov 2026); annual PE table (2016–2026) from niftyperatio.com/nifty-pe-ratio-history; Nifty level, 52-week range and CAGR from <a href="https://www.screener.in/company/NIFTY/">screener.in</a>; Fed total assets from FRED series WALCL (weekly, to 11 Nov 2026); MOVE index from CNBC (.MOVE, 13 Nov close and return/high-low statistics) and dated readings in the Guidance MOVE note. investing.com could not be read. Year-end Nifty levels 2016–2024 are NSE closes; 2025 is derived from the YTD return. The MOVE vs Nifty chart uses event points, not a full daily series.</li>
+    <li><strong>Fund data:</strong> <a href="https://mfanalyser.com">mfanalyser.com</a> category, fund and fund-comparison pages. Point-to-point CAGR and risk metrics computed from AMFI NAVs to 11–12 Nov 2026 (risk-free rate 6.5%; up to 36 monthly returns, fewer for funds under 3 years; regression vs category TRI). Holdings as filed on 31 Oct 2026 (Bandhan Small Cap 30 Sep; ICICI Pru Aggressive Hybrid 31 Jul). Metrics for funds not re-pulled in Rev. 3 (e.g. Axis Small Cap, Edelweiss/Baroda/HDFC hybrids, gold and international funds) are carried over from Rev. 2 (to 06 Nov). <a href="https://mfscreener.in">mfscreener.in</a> was used to cross-reference categories.</li>
+    <li><strong>Market news:</strong> mfanalyser.com Market Brief 12 Nov 2026, MSCI November review article (12 Nov), FPI flow analysis (2–6 Nov), oil, the MF switching tax proposal, Q2 FY27 results.</li>
+    <li><strong>Holding overlap:</strong> measured from mfanalyser.com fund-comparison pages (sum of the smaller weight across common stocks, matched by ISIN, using full disclosed portfolios).</li>
+    <li><strong>Fund managers:</strong> <a href="https://mfscreener.in">mfscreener.in</a> fund pages, data as of 01 Nov 2026 (tenure rounded to 0.1 yr; start months are approximate).</li>
+    <li><strong>Not verified in this run:</strong> Motilal Oswal Small Cap fund managers, PPFAS's foreign-stock position (inferred from the filing and industry data), Motilal Oswal S&amp;P 500 Index Fund return/risk metrics, stock-level overlap for the international FoF pair (estimated), overlap of the ICICI Pru Value fallback with PPFAS, launch dates of the ~2-year MAAFs, and SIF scheme details. Check these before investing.</li>
+  </ul>
+  <div class="callout alert">
+    <strong>Disclaimer:</strong> This report is a research and educational analysis based on the user-supplied framework and publicly available data. It is <em>not</em> personalised investment advice from a SEBI-registered Investment Adviser. Mutual fund investments are subject to market risks; read all scheme-related documents carefully. Past performance does not guarantee future returns. Confirm tax treatment with a qualified tax professional.
+  </div>
+</section>
+
+</main>
+<footer>HMS-PortfolioAnalysis · Mutual Fund Report #1 (Rev. 4) · Generated 09 Nov 2026, revised 10, 13 and 14 Nov 2026 · Next review: first week of Dec 2026</footer>
+<script>
+const C = { navy:'#0b2545', blue:'#13315c', accent:'#1f7a8c', red:'#b23a48', amber:'#c77d00', green:'#1b7f3b', grey:'#5c6b7a' };
+function mk(id, cfg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (typeof Chart === 'undefined') { el.parentElement.innerHTML = '<p class="small">Chart library could not load (offline?). The figures are in the notes and tables.</p>'; return; }
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false } }, cfg.options || {});
+  new Chart(el, cfg);
+}
+
+/* A + B: Nifty PE (niftyperatio annual table; 2026 = YTD, year-end = 13 Nov) */
+const yrs   = ['2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026*'];
+const peAvg = [22.90,24.80,26.10,27.40,27.20,28.50,21.80,21.60,22.85,22.40,21.15];
+const peMin = [19.80,22.10,23.80,24.80,17.15,23.40,18.90,19.80,20.80,20.10,19.62];
+const peMax = [24.50,27.20,28.50,29.80,38.20,42.00,25.20,23.40,24.50,24.38,22.85];
+const peEnd = [21.90,26.90,26.10,28.30,37.90,24.10,21.80,22.40,23.10,22.80,20.49];
+const nifty = [8185.8,10530.7,10862.6,12168.5,13981.8,17354.1,18105.3,21731.4,23644.8,25900,25144.3];
+const band = (v, label, color) => ({ type:'line', label, data: yrs.map(() => v), borderColor: color, borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false });
+
+mk('chPE', { type:'bar', data:{ labels: yrs, datasets:[
+  { type:'bar', label:'Min–max range', data: yrs.map((_, i) => [peMin[i], peMax[i]]), backgroundColor:'rgba(31,122,140,.25)', borderColor:C.accent, borderWidth:1 },
+  { type:'line', label:'Average PE', data: peAvg, borderColor:C.navy, backgroundColor:C.navy, tension:.2 },
+  { type:'line', label:'Year-end PE (2026: 13 Nov)', data: peEnd, borderColor:C.amber, backgroundColor:C.amber, showLine:false, pointRadius:6, pointStyle:'rectRot' },
+  band(28, 'PE 28 (≥28 → 0% equity)', C.red),
+  band(23, 'PE 23 (23–28 → 25%)', C.amber),
+  band(18, 'PE 18 (18–23 → 50%)', C.green),
+  band(15, 'PE 15 (15–18 → 75%, ≤15 → 100%)', '#0a7d55'),
+]}, options:{
+  scales:{ y:{ min:10, max:44, title:{ display:true, text:'PE (trailing 12M)' } } },
+  plugins:{ legend:{ labels:{ boxWidth:12, font:{ size:11 } } },
+    tooltip:{ callbacks:{ label: c => Array.isArray(c.raw) ? `Range: ${c.raw[0]} – ${c.raw[1]}` : `${c.dataset.label}: ${c.raw}` } } } } });
+
+mk('chNiftyPE', { type:'line', data:{ labels: yrs, datasets:[
+  { label:'Nifty 50 (year-end; 2026 = 13 Nov)', data: nifty, borderColor:C.accent, backgroundColor:'rgba(31,122,140,.15)', fill:true, tension:.2, yAxisID:'y' },
+  { label:'Trailing PE (year-end)', data: peEnd, borderColor:C.red, backgroundColor:C.red, tension:.2, yAxisID:'y1' },
+]}, options:{
+  scales:{ y:{ position:'left', title:{ display:true, text:'Nifty 50' } }, y1:{ position:'right', min:10, max:40, grid:{ drawOnChartArea:false }, title:{ display:true, text:'PE' } } },
+  plugins:{ tooltip:{ callbacks:{ afterBody: items => { const i = items[0].dataIndex; return `Implied EPS: ${Math.round(nifty[i] / peEnd[i]).toLocaleString('en-IN')}`; } } } } } });
+
+/* C: Fed balance sheet, first Wednesday of each month, US$ trillion (FRED WALCL) */
+const fed = {
+  2019:[4.058,4.026,3.969,3.936,3.890,3.848,3.813,3.782,3.762,3.946,4.039,4.066],
+  2020:[4.174,4.167,4.242,5.812,6.721,7.165,7.009,6.945,7.017,7.075,7.157,7.222],
+  2021:[7.335,7.411,7.558,7.709,7.810,7.936,8.098,8.235,8.349,8.464,8.575,8.650],
+  2022:[8.766,8.873,8.904,8.938,8.940,8.915,8.892,8.875,8.822,8.759,8.677,8.583],
+  2023:[8.507,8.434,8.340,8.632,8.504,8.389,8.298,8.207,8.101,7.956,7.867,7.737],
+  2024:[7.681,7.631,7.539,7.440,7.362,7.256,7.222,7.175,7.113,7.047,6.994,6.896],
+  2025:[6.852,6.811,6.757,6.723,6.711,6.673,6.660,6.641,6.602,6.587,6.573,6.536],
+  2026:[6.574,6.606,6.629,6.675,6.710,6.711,6.725,6.749,6.737,6.748,6.748],
+};
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fedLbl = [], fedVal = [];
+for (const y in fed) fed[y].forEach((v, m) => { fedLbl.push(`${MON[m]}-${String(y).slice(2)}`); fedVal.push(v); });
+const fedYoY = fedVal.map((v, i) => i >= 12 ? +((v / fedVal[i - 12] - 1) * 100).toFixed(1) : null);
+mk('chFed', { type:'bar', data:{ labels: fedLbl, datasets:[
+  { type:'line', label:'Total assets (US$ T)', data: fedVal, borderColor:C.navy, backgroundColor:C.navy, pointRadius:0, borderWidth:2, yAxisID:'y' },
+  { type:'bar', label:'YoY change %', data: fedYoY, backgroundColor: fedYoY.map(v => v == null ? 'transparent' : v >= 25 ? C.green : v < 0 ? 'rgba(178,58,72,.55)' : 'rgba(199,125,0,.55)'), yAxisID:'y1' },
+  { type:'line', label:'+25% QE trigger', data: fedLbl.map(() => 25), borderColor:C.green, borderDash:[6,4], borderWidth:1.5, pointRadius:0, yAxisID:'y1' },
+]}, options:{
+  scales:{ x:{ ticks:{ maxTicksLimit:16 } }, y:{ position:'left', min:3, max:9.5, title:{ display:true, text:'US$ trillion' } },
+    y1:{ position:'right', min:-20, max:100, grid:{ drawOnChartArea:false }, title:{ display:true, text:'YoY %' } } } } });
+
+/* D: MOVE vs Nifty 50 event points */
+const d = s => Date.parse(s + 'T00:00:00Z');
+const movePts = [
+  ['2025-11-13',79.7],['2026-01-01',64.0],['2026-01-27',55.8],['2026-02-26',78.0],['2026-03-12',95.3],['2026-03-20',108.8],
+  ['2026-03-27',115.0],['2026-08-13',69.6],['2026-09-24',104.6],['2026-09-30',110.5],['2026-10-05',113.6],['2026-10-09',98.5],
+  ['2026-10-13',99.1],['2026-11-06',92.8],['2026-11-13',98.8],
+].map(([x, y]) => ({ x: d(x), y }));
+const niftyPts = [
+  ['2025-11-13',25875],['2026-01-01',25900],['2026-10-13',22350],['2026-11-05',23950],['2026-11-12',25300],['2026-11-13',25144],
+].map(([x, y]) => ({ x: d(x), y }));
+const xMin = d('2025-11-01'), xMax = d('2026-11-20');
+const hline = (v, label, color) => ({ type:'line', label, data:[{ x:xMin, y:v }, { x:xMax, y:v }], borderColor:color, borderDash:[6,4], borderWidth:1.5, pointRadius:0, yAxisID:'y' });
+// dotted segment where consecutive data points are >45 days apart (no data in between)
+const gapSeg = { borderDash: ctx => (ctx.p1.parsed.x - ctx.p0.parsed.x) > 45 * 864e5 ? [3, 5] : undefined };
+const monthTicks = [];
+for (let t = new Date(xMin); t.getTime() <= xMax; t.setUTCMonth(t.getUTCMonth() + 1)) monthTicks.push({ value: t.getTime() });
+mk('chMove', { type:'line', data:{ datasets:[
+  { label:'MOVE index', data: movePts, borderColor:C.red, backgroundColor:C.red, tension:.15, pointRadius:3, yAxisID:'y', segment: gapSeg },
+  { label:'Nifty 50', data: niftyPts, borderColor:C.accent, backgroundColor:C.accent, tension:.15, pointRadius:4, pointStyle:'rect', yAxisID:'y1', segment: gapSeg },
+  hline(100, 'MOVE 100 (stress)', C.amber),
+  hline(120, 'MOVE 120 (danger)', C.red),
+]}, options:{
+  interaction:{ mode:'nearest', intersect:false },
+  scales:{
+    x:{ type:'linear', min:xMin, max:xMax, afterBuildTicks: ax => { ax.ticks = monthTicks; }, ticks:{ callback: v => new Date(v).toLocaleDateString('en-GB', { month:'short', year:'2-digit', timeZone:'UTC' }) } },
+    y:{ position:'left', min:40, max:130, title:{ display:true, text:'MOVE' } },
+    y1:{ position:'right', min:21000, max:27000, grid:{ drawOnChartArea:false }, title:{ display:true, text:'Nifty 50' } } },
+  plugins:{ tooltip:{ callbacks:{ title: items => new Date(items[0].parsed.x).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }) } } } } });
+
+/* Section 9: model portfolio and sleeves */
+mk('chModel', { type:'doughnut', data:{
+  labels:['HDFC Flexi Cap','Parag Parikh Flexi Cap','HSBC Midcap','WhiteOak Mid Cap','Bandhan Small Cap','Motilal Oswal Small Cap','Motilal Oswal S&P 500','Invesco Global Equity Income','Gold ETF / FoF'],
+  datasets:[{ data:[11.7,11.7,11.7,11.7,11.7,11.7,9,6,15],
+    backgroundColor:['#13315c','#3a5a8c','#1f7a8c','#5fa8b8','#1b7f3b','#62b37a','#7b4fa0','#b39bd0','#c9a227'] }] },
+  options:{ interaction:{ mode:'nearest' }, plugins:{ legend:{ position:'right', labels:{ boxWidth:12, font:{ size:11 } } },
+    tooltip:{ callbacks:{ label: c => `${c.label}: ${c.raw}%` } } } } });
+
+mk('chSleeve', { type:'bar', data:{ labels:['Large cap','Mid cap','Small cap','US / Global','Gold','Cash / debt / REIT'],
+  datasets:[
+    { label:'Current (Oct-26)', data:[49.9,14.4,24.9,4.3,0,6.5], backgroundColor:C.accent },
+    { label:'Target', data:[23.3,23.3,23.3,15,15,0], backgroundColor:C.amber },
+  ] }, options:{ scales:{ y:{ title:{ display:true, text:'% of portfolio' } } } } });
+</script>
+</body>
+</html>

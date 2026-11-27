@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HMS Portfolio Analyser — Stocks, Mutual Funds &amp; Planning</title>
+<link rel="stylesheet" href="css/app.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>HMS Portfolio Analyser</h1>
+    <div class="sub">Stocks · Mutual funds · Financial planning — your data stays in this browser</div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="btnUpload">Upload files</button>
+    <button id="btnSample">Load sample data</button>
+    <button id="btnBackup">Download backup</button>
+    <button id="btnRestore">Restore backup</button>
+    <input type="file" id="fileCsv" accept=".csv,.txt,.xlsx,.xls,.pdf,text/csv" multiple hidden>
+    <input type="file" id="fileBackup" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<main>
+  <div class="band" id="band"></div>
+
+  <nav class="tabs" id="tabs">
+    <a href="#advisor" data-tab="advisor">Advisor</a>
+    <a href="#charts" data-tab="charts">Charts</a>
+    <a href="#funds" data-tab="funds">Fund analysis</a>
+    <a href="#mf" data-tab="mf">MF portfolio</a>
+    <a href="#stock" data-tab="stock">Stocks portfolio</a>
+    <a href="#plan" data-tab="plan">Financial planning</a>
+    <a href="#data" data-tab="data">Data &amp; settings</a>
+  </nav>
+
+  <section class="tab" id="tab-advisor"></section>
+  <section class="tab" id="tab-charts"></section>
+  <section class="tab" id="tab-funds"></section>
+  <section class="tab" id="tab-mf"></section>
+  <section class="tab" id="tab-stock"></section>
+  <section class="tab" id="tab-plan"></section>
+  <section class="tab" id="tab-data"></section>
+</main>
+
+<footer>
+  Privacy: files are read and stored only in this browser; nothing is uploaded to any server. Clearing browser data deletes it, so keep a backup.<br>
+  Educational tool, not investment or tax advice. Tax figures are estimates (no surcharge or pre-2018 grandfathering); confirm with a tax professional.
+</footer>
+
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/importers.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/funds-data.js"></script>
+<script src="js/amfi.js"></script>
+<script src="js/cas.js"></script>
+<script src="js/advisor.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
