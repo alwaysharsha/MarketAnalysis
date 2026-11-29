@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   # After the official NSE end-of-day reports are normally available (21:45 IST).
-  # schedule:
-  #   - cron: '15 16 * * *'
+  schedule:
+    - cron: '15 16 * * *'
   workflow_dispatch:
 
 permissions:
