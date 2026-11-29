@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Retirement Calculator</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
 <style>
   :root {
     --bg: #0f172a; --panel: #111c33; --panel2: #16233f; --border: #26365a;
@@ -242,6 +242,8 @@ const DEFAULTS = {
   ],
   loans: [], payoffLoans: false,
 };
+const GOAL_FIELDS = { name: '', cost: 0, age: 0, infl: '' };
+const LOAN_FIELDS = { name: '', amount: 0, emi: 0, rate: 0 };
 
 let state = loadState();
 let chart, currentChart = 'corpus', lastResult;
@@ -262,18 +264,36 @@ function loadState() {
   const s = loadSavedState();
   // ?corpus=N is passed by the portfolio app's "Use portfolio value as current corpus" button
   const corpus = +new URLSearchParams(location.search).get('corpus');
-  if (corpus > 0) s.corpus = Math.round(corpus);
+  if (Number.isFinite(corpus) && corpus > 0) s.corpus = Math.round(corpus);
+  return s;
+}
+function checkedFields(data, defaults) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid planner inputs');
+  return Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => {
+    const value = Object.hasOwn(data, key) ? data[key] : fallback;
+    const valid = Array.isArray(fallback) ? Array.isArray(value)
+      : typeof fallback === 'number' ? value === '' || Number.isFinite(value)
+      : typeof value === typeof fallback;
+    if (!valid) throw new Error(`Invalid planner field: ${key}`);
+    return [key, value];
+  }));
+}
+function checkedState(data) {
+  const s = checkedFields(data, DEFAULTS);
+  if (!['age', 'dob'].includes(s.ageMode) || +s.age < 0 || +s.endAge > 110) throw new Error('Invalid planner age');
+  s.goals = s.goals.map(g => checkedFields(g, GOAL_FIELDS));
+  s.loans = s.loans.map(l => checkedFields(l, LOAN_FIELDS));
   return s;
 }
 function loadSavedState() {
   try {
     const hash = location.hash.slice(1);
-    if (hash) return { ...DEFAULTS, ...JSON.parse(decodeURIComponent(atob(hash))) };
-  } catch (e) {}
+    if (hash) return checkedState(JSON.parse(decodeURIComponent(atob(hash))));
+  } catch (e) { console.warn('Ignoring invalid planner share link.', e); }
   try {
     const s = localStorage.getItem(STORAGE_KEY);
-    if (s) return { ...DEFAULTS, ...JSON.parse(s) };
-  } catch (e) {}
+    if (s) return checkedState(JSON.parse(s));
+  } catch (e) { console.warn('Could not load saved planner inputs.', e); }
   return structuredClone(DEFAULTS);
 }
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -473,10 +493,15 @@ function renderTable(r, p) {
     const cls = (Math.floor(y.age) === Math.floor(p.retireAge) && y.phase === 'Retired' ? 'retire ' : '') + (y.close <= 0 ? 'depleted' : '');
     return `<tr class="${cls}"><td>${y.year}</td><td>${Math.floor(y.age)} <span class="muted">${y.phase === 'Retired' ? '🏖️' : '💼'}</span></td>
       <td>${inr(y.open)}</td><td>${y.sip ? inr(y.sip) : '—'}</td><td>${inr(y.growth)}</td>
-      <td title="${y.goalNames.join(', ')}">${y.goals ? inr(y.goals) + ' <span class="muted">' + y.goalNames.join(', ') + '</span>' : '—'}</td>
+      <td class="year-goals">${y.goals ? inr(y.goals) + ' <span class="muted"></span>' : '—'}</td>
       <td>${y.loans ? inr(y.loans) : '—'}</td><td>${y.withdraw ? inr(y.withdraw) : '—'}</td><td><b>${inr(y.close)}</b></td><td class="muted">${inr(y.real)}</td></tr>`;
   }).join('');
   $('table').innerHTML = `<thead><tr><th>Year</th><th>Age</th><th>Opening</th><th>SIP (yr)</th><th>Growth</th><th>Goals</th><th>Loans</th><th>Withdrawals</th><th>Closing</th><th>Today's ₹</th></tr></thead><tbody>${rows}</tbody>`;
+  $('table').querySelectorAll('.year-goals').forEach((cell, i) => {
+    cell.title = r.years[i].goalNames.join(', ');
+    const name = cell.querySelector('span');
+    if (name) name.textContent = cell.title;
+  });
 }
 
 function renderChart(r, p) {
@@ -591,15 +616,22 @@ $('modeDob').onclick = () => {
 };
 
 /* ---------------- goals ---------------- */
+function syncRowValues(host, items) {
+  host.querySelectorAll('.goal').forEach((row, i) => {
+    row.querySelectorAll('input').forEach(input => { input.value = items[i][input.dataset.k]; });
+  });
+}
 function renderGoals() {
-  $('goals').innerHTML = state.goals.map((g, i) => `
+  const host = $('goals');
+  host.innerHTML = state.goals.map((_, i) => `
     <div class="goal" data-i="${i}">
-      <input type="text" data-k="name" value="${(g.name || '').replace(/"/g, '&quot;')}" placeholder="Goal">
-      <input type="number" data-k="cost" value="${g.cost}" min="0" step="10000">
-      <input type="number" data-k="age" value="${g.age}" min="1" max="110">
-      <input type="number" data-k="infl" value="${g.infl ?? ''}" step="0.5" placeholder="${state.inflation}">
+      <input type="text" data-k="name" placeholder="Goal">
+      <input type="number" data-k="cost" min="0" step="10000">
+      <input type="number" data-k="age" min="1" max="110">
+      <input type="number" data-k="infl" step="0.5" placeholder="${state.inflation}">
       <button class="del" title="Remove">✕</button>
     </div>`).join('');
+  syncRowValues(host, state.goals);
 }
 $('goals').addEventListener('input', e => {
   const row = e.target.closest('.goal'); if (!row) return;
@@ -623,14 +655,16 @@ $('goalPreset').onchange = e => {
 
 /* ---------------- loans ---------------- */
 function renderLoans() {
-  $('loans').innerHTML = state.loans.map((l, i) => `
+  const host = $('loans');
+  host.innerHTML = state.loans.map((_, i) => `
     <div class="goal" data-i="${i}">
-      <input type="text" data-k="name" value="${(l.name || '').replace(/"/g, '&quot;')}" placeholder="Loan">
-      <input type="number" data-k="amount" value="${l.amount}" min="0" step="10000">
-      <input type="number" data-k="emi" value="${l.emi}" min="0" step="1000">
-      <input type="number" data-k="rate" value="${l.rate}" min="0" step="0.1">
+      <input type="text" data-k="name" placeholder="Loan">
+      <input type="number" data-k="amount" min="0" step="10000">
+      <input type="number" data-k="emi" min="0" step="1000">
+      <input type="number" data-k="rate" min="0" step="0.1">
       <button class="del" title="Remove">✕</button>
     </div>`).join('');
+  syncRowValues(host, state.loans);
 }
 $('loans').addEventListener('input', e => {
   const row = e.target.closest('.goal'); if (!row) return;
@@ -658,7 +692,12 @@ $('btnShare').onclick = async () => {
 $('btnCsv').onclick = () => {
   const { r } = lastResult;
   const head = ['Year', 'Age', 'Phase', 'Opening', 'SIP', 'Growth', 'Goals', 'Goal names', 'Loans', 'Withdrawals', 'Closing', "Closing (today's value)"];
-  const lines = [head.join(',')].concat(r.years.map(y => [y.year, Math.floor(y.age), y.phase, y.open, y.sip, y.growth, y.goals, `"${y.goalNames.join('; ')}"`, y.loans, y.withdraw, y.close, y.real]
+  const goalCsv = names => {
+    let text = names.join('; ');
+    if (/^(?:[\t\r\n]|\s*[=+\-@])/.test(text)) text = "'" + text;
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const lines = [head.join(',')].concat(r.years.map(y => [y.year, Math.floor(y.age), y.phase, y.open, y.sip, y.growth, y.goals, goalCsv(y.goalNames), y.loans, y.withdraw, y.close, y.real]
     .map(v => typeof v === 'number' ? Math.round(v) : v).join(',')));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
