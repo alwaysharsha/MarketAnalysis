@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const U = H.util;
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9&%]+/g, ' ').trim();
@@ -189,4 +189,4 @@ window.HMS = window.HMS || {};
       return notes;
     },
   };
-})(window.HMS);
+})(window.MarketAnalysis);

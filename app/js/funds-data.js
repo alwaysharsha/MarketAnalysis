@@ -1,6 +1,6 @@
 // Recommended funds from MutualFunds/MutualFund_Report_Nov2026.html (Rev. 4). Update monthly with the report.
-window.HMS = window.HMS || {};
-HMS.FUNDS = {
+window.MarketAnalysis = window.MarketAnalysis || {};
+MarketAnalysis.FUNDS = {
   asOf: '13 Nov 2026',
   source: '../MutualFunds/MutualFund_Report_Nov2026.html',
   metricsNote: 'Ratios over 3 years (fewer months for funds under 3 years) vs category TRI; risk-free 6.5%. Source: mfanalyser.com, AMFI NAVs to 11–12 Nov 2026.',

@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const AMFI_URL = 'https://www.amfiindia.com/spages/NAVAll.txt';
 
@@ -34,4 +34,4 @@ window.HMS = window.HMS || {};
       return { matched, total: state.holdings.mf.filter(h => !h.planned).length, navDate };
     },
   };
-})(window.HMS);
+})(window.MarketAnalysis);

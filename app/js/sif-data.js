@@ -1,5 +1,5 @@
 // Secondary-source SIF inventory from sif360.com, Regular Growth plans, as of 27 Nov 2026.
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const labels = {
     EL: 'Equity Long-Short',
@@ -90,4 +90,4 @@ window.HMS = window.HMS || {};
       url: `https://www.sif360.com/sifs/${slug}`,
     })),
   };
-})(window.HMS);
+})(window.MarketAnalysis);

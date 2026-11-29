@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const U = H.util;
 
@@ -176,4 +176,4 @@ window.HMS = window.HMS || {};
   }
 
   H.advisor = { marketStance, stockRecos, mfRecos, allocationPlan, stockKind, KIND_LABEL };
-})(window.HMS);
+})(window.MarketAnalysis);

@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const U = H.util;
   const EPS = 1e-6;
@@ -431,4 +431,4 @@ window.HMS = window.HMS || {};
   }
 
   H.engine = { ASSET, TAX, autoClass, classify, view, rebalance, harvest, taxOn, emptyBuckets, lotStatus, flows, sameFund, perMonth, decisions, xirr };
-})(window.HMS);
+})(window.MarketAnalysis);

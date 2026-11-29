@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const U = H.util = {};
   const DAY = 864e5;
@@ -101,4 +101,4 @@ window.HMS = window.HMS || {};
     r.readAsText(file);
   });
   U.uid = () => Math.random().toString(36).slice(2, 10);
-})(window.HMS);
+})(window.MarketAnalysis);

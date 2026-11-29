@@ -1,6 +1,6 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
-  const KEY = 'hmsPortfolio.v1';
+  const KEY = 'marketAnalysis.v1';
   const VERSION = 1;
 
   const defaults = () => ({
@@ -59,7 +59,7 @@ window.HMS = window.HMS || {};
 
   function readBackup(text) {
     const data = JSON.parse(text);
-    if (!isRecord(data) || data.app !== 'hms-portfolio' || !isRecord(data.holdings)) throw new Error('This is not an HMS Portfolio backup file.');
+    if (!isRecord(data) || data.app !== 'market-analysis' || !isRecord(data.holdings)) throw new Error('This is not a Market Analysis backup file.');
     return merge(data);
   }
 
@@ -69,7 +69,7 @@ window.HMS = window.HMS || {};
     open() {
       return new Promise(res => {
         try {
-          const r = indexedDB.open('hmsPortfolio', 1);
+          const r = indexedDB.open('marketAnalysis', 1);
           r.onupgradeneeded = () => r.result.createObjectStore('kv');
           r.onsuccess = () => res(IDB.db = r.result);
           r.onerror = () => res(null);
@@ -133,8 +133,8 @@ window.HMS = window.HMS || {};
       return ask ? (await handle.requestPermission(opts)) === 'granted' : false;
     },
     async syncLink(create) {
-      const types = [{ description: 'HMS Portfolio sync file', accept: { 'application/json': ['.json'] } }];
-      const h = create ? await window.showSaveFilePicker({ suggestedName: 'hms-portfolio-sync.json', types })
+      const types = [{ description: 'Market Analysis sync file', accept: { 'application/json': ['.json'] } }];
+      const h = create ? await window.showSaveFilePicker({ suggestedName: 'market-analysis-sync.json', types })
         : (await window.showOpenFilePicker({ types }))[0];
       return S.syncConnect(!create, h);
     },
@@ -181,7 +181,7 @@ window.HMS = window.HMS || {};
       }
       return entries[key];
     },
-    backupText() { return JSON.stringify({ app: 'hms-portfolio', ...S.state }, null, 1); },
+    backupText() { return JSON.stringify({ app: 'market-analysis', ...S.state }, null, 1); },
     restore(text) {
       S.state = readBackup(text);
       S.save();
@@ -190,5 +190,72 @@ window.HMS = window.HMS || {};
       S.state.imports.unshift({ at: new Date().toISOString(), ...entry });
       S.state.imports = S.state.imports.slice(0, 50);
     },
+    storageInfo() {
+      const ua = navigator.userAgent || '';
+      const os = /Windows/i.test(ua) ? 'Windows' : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Unknown';
+      const browser = /Edg\//.test(ua) ? 'Edge'
+        : /OPR\//.test(ua) ? 'Opera'
+        : /Vivaldi\//.test(ua) ? 'Vivaldi'
+        : (navigator.brave || /Brave/i.test(ua)) ? 'Brave'
+        : /Firefox\//.test(ua) ? 'Firefox'
+        : /Chrome\//.test(ua) ? 'Chrome'
+        : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+      const loc = window.location || {};
+      const origin = loc.origin && loc.origin !== 'null' ? loc.origin : (loc.protocol === 'file:' ? 'file://' : 'local');
+      const scheme = (loc.protocol || 'https:').replace(/:$/, '');
+      const host = loc.hostname || '';
+      const port = loc.port || '0';
+      const chromiumOrigin = scheme === 'file' ? 'file__0' : `${scheme}_${host}_${port}`;
+      const isIdb = S.storage === 'IndexedDB';
+
+      let diskPath = '';
+      if (browser === 'Firefox') {
+        const ffOrigin = scheme === 'file' ? 'file++++' : `${scheme}+++${host}${loc.port ? '+' + loc.port : ''}`;
+        const tail = isIdb ? `storage/default/${ffOrigin}/idb` : `storage/default/${ffOrigin}/ls`;
+        const base = os === 'Windows' ? '%APPDATA%\\Mozilla\\Firefox\\Profiles\\<profile>\\'
+          : os === 'macOS' ? '~/Library/Application Support/Firefox/Profiles/<profile>/'
+          : '~/.mozilla/firefox/<profile>/';
+        diskPath = base + (os === 'Windows' ? tail.replace(/\//g, '\\') : tail);
+      } else if (browser === 'Safari') {
+        diskPath = '~/Library/Containers/com.apple.Safari/Data/Library/WebKit/WebsiteData/Default/';
+      } else {
+        const tail = isIdb ? `IndexedDB/${chromiumOrigin}.indexeddb.leveldb` : 'Local Storage/leveldb';
+        const bases = {
+          Windows: {
+            Edge: '%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\<Profile>\\',
+            Chrome: '%LOCALAPPDATA%\\Google\\Chrome\\User Data\\<Profile>\\',
+            Brave: '%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\<Profile>\\',
+            Vivaldi: '%LOCALAPPDATA%\\Vivaldi\\User Data\\<Profile>\\',
+            Opera: '%APPDATA%\\Opera Software\\Opera Stable\\',
+          },
+          macOS: {
+            Edge: '~/Library/Application Support/Microsoft Edge/<Profile>/',
+            Chrome: '~/Library/Application Support/Google/Chrome/<Profile>/',
+            Brave: '~/Library/Application Support/BraveSoftware/Brave-Browser/<Profile>/',
+            Vivaldi: '~/Library/Application Support/Vivaldi/<Profile>/',
+            Opera: '~/Library/Application Support/com.operasoftware.Opera/',
+          },
+          Linux: {
+            Edge: '~/.config/microsoft-edge/<Profile>/',
+            Chrome: '~/.config/google-chrome/<Profile>/',
+            Brave: '~/.config/BraveSoftware/Brave-Browser/<Profile>/',
+            Vivaldi: '~/.config/vivaldi/<Profile>/',
+            Opera: '~/.config/opera/',
+          },
+        };
+        const base = (bases[os] && bases[os][browser]) || '<Browser User Data>/<Profile>/';
+        diskPath = base + (os === 'Windows' ? tail.replace(/\//g, '\\') : tail);
+      }
+
+      return {
+        storage: S.storage,
+        storeDetail: isIdb ? `IndexedDB → db "marketAnalysis", store "kv", key "${KEY}"` : `localStorage → key "${KEY}"`,
+        origin,
+        browser,
+        os,
+        diskPath,
+        syncFile: S.syncHandle ? S.syncHandle.name : null,
+      };
+    },
   };
-})(window.HMS);
+})(window.MarketAnalysis);

@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
   let loading;
@@ -69,4 +69,4 @@ window.HMS = window.HMS || {};
       return { kind: 'cas', label: 'CAS PDF', holdings, alreadyHeld: all.length - holdings.length };
     },
   };
-})(window.HMS);
+})(window.MarketAnalysis);

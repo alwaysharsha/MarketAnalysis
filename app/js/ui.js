@@ -1,4 +1,4 @@
-window.HMS = window.HMS || {};
+window.MarketAnalysis = window.MarketAnalysis || {};
 (function (H) {
   const U = H.util, E = H.engine, S = H.store, $ = U.$, esc = U.esc;
   const COLORS = { equity: '#13315c', debt: '#5fa8b8', gold: '#c9a227', intl: '#7b4fa0' };
@@ -46,7 +46,7 @@ window.HMS = window.HMS || {};
   const emptyState = () => `<div class="panel empty"><h2>No data yet</h2>
     <p>Upload your Zerodha Console holdings and tradebook CSVs, or try the sample portfolio.</p>
     <button class="primary" onclick="document.getElementById('fileCsv').click()">Upload CSV</button>
-    <button onclick="HMS.ui.loadSamples()">Load sample data</button>
+    <button onclick="MarketAnalysis.ui.loadSamples()">Load sample data</button>
     <p class="small">See <a href="#data">Data &amp; settings</a> for where to download each file in Zerodha.</p></div>`;
 
   /* ---------- data actions ---------- */
@@ -1063,6 +1063,7 @@ window.HMS = window.HMS || {};
         <button class="danger" id="clearAll">Clear all data</button>
       </div>
       <p class="small">Stored in this browser only, in ${S.storage} (last saved ${st.updatedAt ? U.fmtDateTime(st.updatedAt) : 'never'}): ${st.holdings.stock.length} stocks, ${st.holdings.mf.length} MFs, ${st.trades.length} trades. To use another device, download the backup and restore it there, or use a sync file below.</p>
+      <p class="small">Local cache path (${esc(S.storageInfo().browser)} on ${esc(S.storageInfo().os)}): <code>${esc(S.storageInfo().diskPath)}</code> <span class="muted">(${esc(S.storageInfo().storeDetail)}; exact profile folder name is hidden by the browser for security)</span></p>
       <h3>Sync file in your own cloud folder</h3>
       ${S.syncSupported() ? `<p class="small">Save a sync file inside a OneDrive / Google Drive / Dropbox folder that your computer syncs. The app writes every change to it, and on another computer you open the same file. No server of ours is involved.</p>
         <div class="actions">${S.syncHandle ? `<span>Linked: <b>${esc(S.syncHandle.name)}</b> <span class="small">${esc(S.syncStatus || '')}</span></span>
@@ -1144,7 +1145,7 @@ window.HMS = window.HMS || {};
     $('ignoreEtf').onchange = e => { s.ignoreTradingEtfs = e.target.checked; S.save(); render(); };
     document.querySelectorAll('[data-dec]').forEach(i => i.onchange = e => { st.decisions[e.target.dataset.dec] = e.target.value; S.save(); render(); });
   }
-  function backup() { U.download(`hms-portfolio-backup-${U.today()}.json`, S.backupText(), 'application/json'); }
+  function backup() { U.download(`market-analysis-backup-${U.today()}.json`, S.backupText(), 'application/json'); }
   async function refreshAmfi() {
     toast('Fetching NAVs from AMFI…', 2500);
     try {
@@ -1183,8 +1184,16 @@ window.HMS = window.HMS || {};
     ({ 'market-conditions': renderMarketConditions, advisor: renderAdvisor, charts: renderCharts, market: renderMarket, 'market-sites': renderMarketSites, funds: renderFunds, sif: renderSifs, mf: () => renderPortfolio('mf'), stock: () => renderPortfolio('stock'), plan: renderPlan, data: renderData })[activeTab]();
     window.scrollTo(0, y);
   }
+  function renderNoticeBanner() {
+    const el = $('cachePathInfo');
+    if (!el || !S.storageInfo) return;
+    const info = S.storageInfo();
+    const syncPart = info.syncFile ? ` · <strong>Sync file:</strong> <code>${esc(info.syncFile)}</code>` : '';
+    el.innerHTML = `<strong>Local cache path (${esc(info.browser)} / ${esc(info.os)}):</strong> <code>${esc(info.diskPath)}</code> <span class="muted">(${esc(info.storeDetail)} · exact profile folder such as Default is hidden by the browser for security)</span>${syncPart}`;
+  }
   function render() {
     V = E.view(S.state);
+    renderNoticeBanner();
     renderContextBand();
     renderTab();
   }
@@ -1199,9 +1208,10 @@ window.HMS = window.HMS || {};
     };
     window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
     V = E.view(S.state);
+    renderNoticeBanner();
     showTab(location.hash.slice(1) || (S.isEmpty() ? 'data' : 'advisor'));
   }
 
   H.ui = { loadSamples, render, mountTradingView };
   document.addEventListener('DOMContentLoaded', init);
-})(window.HMS);
+})(window.MarketAnalysis);
