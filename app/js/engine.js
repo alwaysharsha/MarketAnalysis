@@ -46,14 +46,17 @@ window.HMS = window.HMS || {};
   }
 
   function classify(h, overrides) {
-    const a = autoClass(h), o = overrides[h.key] || {};
+    const a = autoClass(h);
+    const o = Object.hasOwn(overrides, h.key) ? overrides[h.key] : Object.create(null);
+    const own = key => Object.hasOwn(o, key) ? o[key] : undefined;
+    const assetClass = own('assetClass'), taxClass = own('taxClass');
     return {
       auto: a,
-      assetClass: o.assetClass in ASSET ? o.assetClass : a.assetClass,
-      taxClass: o.taxClass in TAX ? o.taxClass : a.taxClass,
-      exitLoadPct: o.exitLoadPct ?? a.exitLoadPct,
-      exitLoadDays: o.exitLoadDays ?? a.exitLoadDays,
-      target: o.target,
+      assetClass: Object.hasOwn(ASSET, assetClass) ? assetClass : a.assetClass,
+      taxClass: Object.hasOwn(TAX, taxClass) ? taxClass : a.taxClass,
+      exitLoadPct: own('exitLoadPct') ?? a.exitLoadPct,
+      exitLoadDays: own('exitLoadDays') ?? a.exitLoadDays,
+      target: own('target'),
       thematic: a.thematic,
     };
   }

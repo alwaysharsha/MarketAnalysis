@@ -45,6 +45,15 @@ window.HMS = window.HMS || {};
   U.addDays = (iso, days) => new Date(U.ms(iso) + days * DAY).toISOString().slice(0, 10);
   U.daysBetween = (a, b) => Math.round((U.ms(b) - U.ms(a)) / DAY);
   U.fmtDate = iso => iso ? new Date(U.ms(iso)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—';
+  U.fmtDateTime = value => {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (isNaN(date)) return '—';
+    return `${date.toLocaleString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
+    })} IST`;
+  };
   // Indian financial year starts 1 April
   U.fyStart = (iso = U.today()) => {
     const y = +iso.slice(0, 4), m = +iso.slice(5, 7);
@@ -76,7 +85,8 @@ window.HMS = window.HMS || {};
     return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
   };
   U.toCSV = rows => rows.map(r => r.map(v => {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : String(v);
+    if (typeof v === 'string' && /^(?:[\t\r\n]|\s*[=+\-@])/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }).join(',')).join('\r\n');
   U.download = (name, text, type = 'text/csv') => {

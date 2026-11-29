@@ -8,11 +8,12 @@ window.HMS = window.HMS || {};
     holdings: { stock: [], mf: [] },  // { key, portfolio, symbol, isin, name, sector, qty, avg, price }
     trades: [],                       // { id, portfolio, key, symbol, isin, date, type, qty, price }
     flows: [],                        // { id, type: SIP|STP, from, to, amount, frequency, next, status, stepUp }
-    overrides: {},                    // key -> { assetClass, taxClass, exitLoadPct, exitLoadDays, target }
+    overrides: Object.create(null),   // key -> { assetClass, taxClass, exitLoadPct, exitLoadDays, target }
     targets: { equity: 70, debt: 0, gold: 15, intl: 15 },
     settings: {
       slab: 30, cess: 4, stcgEquity: 20, ltcgRate: 12.5, ltcgExemption: 125000,
       exemptionUsedElsewhere: 0, deferLocked: true, capToExemption: false, useTradebooks: false,
+      showTax: false, ignoreTradingEtfs: true, missingUnits: { stock: 'auto', mf: 'auto' },
     },
     plan: { stock: { newMoney: 0, sip: 0 }, mf: { newMoney: 0, sip: 0 } },
     // Personal overrides of the MF report, edited as text in Data & settings.
@@ -21,15 +22,45 @@ window.HMS = window.HMS || {};
     updatedAt: null,
   });
 
-  function merge(base, saved) {
-    const s = Object.assign(base, saved || {});
-    s.holdings = Object.assign({ stock: [], mf: [] }, s.holdings);
-    s.settings = Object.assign(defaults().settings, s.settings);
-    s.targets = Object.assign(defaults().targets, s.targets);
-    s.plan = Object.assign(defaults().plan, s.plan);
-    s.flows = s.flows || [];
-    s.decisions = Object.assign(defaults().decisions, s.decisions);
-    return s;
+  const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const isRecordList = value => Array.isArray(value) && value.every(isRecord);
+  const overrideFields = { assetClass: '', taxClass: '', exitLoadPct: 0, exitLoadDays: 0, target: 0 };
+
+  function checkedFields(base, saved, path = '') {
+    if (!isRecord(saved)) throw new Error(`Invalid backup data${path ? `: ${path}` : ''}.`);
+    const result = { ...base };
+    for (const [k, fallback] of Object.entries(base)) {
+      if (!Object.hasOwn(saved, k)) continue;
+      const field = path ? `${path}.${k}` : k, value = saved[k];
+      if (isRecord(fallback)) result[k] = checkedFields(fallback, value, field);
+      else if (Array.isArray(fallback) ? isRecordList(value)
+        : typeof fallback === 'number' ? Number.isFinite(value)
+        : typeof value === typeof fallback) result[k] = value;
+      else throw new Error(`Invalid backup data: ${field}.`);
+    }
+    return result;
+  }
+
+  function merge(saved) {
+    const { overrides, updatedAt, ...base } = defaults();
+    const s = checkedFields(base, saved);
+    if (saved.overrides !== undefined) {
+      if (!isRecord(saved.overrides)) throw new Error('Invalid backup data: overrides.');
+      for (const [key, record] of Object.entries(saved.overrides)) {
+        const checked = checkedFields(overrideFields, record, 'overrides');
+        overrides[key] = Object.assign(Object.create(null),
+          Object.fromEntries(Object.entries(checked).filter(([field]) => Object.hasOwn(record, field))));
+      }
+    }
+    return { ...s, overrides, updatedAt: typeof saved.updatedAt === 'string' ? saved.updatedAt : updatedAt,
+      isSample: saved.isSample === true, amfiAt: typeof saved.amfiAt === 'string' ? saved.amfiAt : undefined,
+      sentiment: isRecord(saved.sentiment) ? saved.sentiment : undefined };
+  }
+
+  function readBackup(text) {
+    const data = JSON.parse(text);
+    if (!isRecord(data) || data.app !== 'hms-portfolio' || !isRecord(data.holdings)) throw new Error('This is not an HMS Portfolio backup file.');
+    return merge(data);
   }
 
   // IndexedDB key-value store; falls back to localStorage where IndexedDB is unavailable (e.g. some file:// setups).
@@ -72,8 +103,11 @@ window.HMS = window.HMS || {};
         raw = localStorage.getItem(KEY);
         if (IDB.db) S.storage = 'IndexedDB';
       }
-      try { S.state = merge(defaults(), raw ? JSON.parse(raw) : null); }
-      catch (e) { S.state = defaults(); }
+      try { S.state = raw ? merge(JSON.parse(raw)) : defaults(); }
+      catch (e) {
+        alert(`Could not load stored portfolio data: ${e.message}`);
+        S.state = defaults();
+      }
       S.syncHandle = (await IDB.get('syncHandle')) || null;
       return S.state;
     },
@@ -92,39 +126,45 @@ window.HMS = window.HMS || {};
 
     /* ---------- sync file in your own cloud folder (OneDrive / Google Drive / Dropbox desktop sync) ---------- */
     syncSupported: () => 'showSaveFilePicker' in window,
-    async syncPermission(ask) {
-      if (!S.syncHandle) return false;
+    async syncPermission(ask, handle = S.syncHandle) {
+      if (!handle) return false;
       const opts = { mode: 'readwrite' };
-      if ((await S.syncHandle.queryPermission(opts)) === 'granted') return true;
-      return ask ? (await S.syncHandle.requestPermission(opts)) === 'granted' : false;
+      if ((await handle.queryPermission(opts)) === 'granted') return true;
+      return ask ? (await handle.requestPermission(opts)) === 'granted' : false;
     },
     async syncLink(create) {
       const types = [{ description: 'HMS Portfolio sync file', accept: { 'application/json': ['.json'] } }];
       const h = create ? await window.showSaveFilePicker({ suggestedName: 'hms-portfolio-sync.json', types })
         : (await window.showOpenFilePicker({ types }))[0];
-      S.syncHandle = h; await IDB.put('syncHandle', h);
-      return S.syncConnect(!create);
+      return S.syncConnect(!create, h);
     },
     // Reads the sync file; the newer copy (file or browser) wins.
-    async syncConnect(preferFile) {
-      if (!(await S.syncPermission(true))) return 'Permission to the sync file was not granted.';
-      const file = await S.syncHandle.getFile();
+    async syncConnect(preferFile, handle = S.syncHandle) {
+      if (!(await S.syncPermission(true, handle))) return 'Permission to the sync file was not granted.';
+      const file = await handle.getFile();
       const text = await file.text();
-      let remote = null;
-      try { remote = text.trim() ? JSON.parse(text) : null; } catch (e) { /* empty or foreign file */ }
-      if (remote && remote.app === 'hms-portfolio' && (preferFile || (remote.updatedAt || '') > (S.state.updatedAt || ''))) {
-        S.restore(text);
-        return `Loaded from ${file.name} (saved ${new Date(remote.updatedAt).toLocaleString()}).`;
+      const remote = text.trim() ? readBackup(text) : null;
+      if (handle !== S.syncHandle) {
+        clearTimeout(S._syncTimer);
+        S.syncHandle = handle;
+        await IDB.put('syncHandle', handle);
+      }
+      if (remote && (preferFile || (remote.updatedAt || '') > (S.state.updatedAt || ''))) {
+        S.state = remote;
+        S.save();
+        return `Loaded from ${file.name} (saved ${H.util.fmtDateTime(remote.updatedAt)}).`;
       }
       await S.syncWrite(true);
       return `Linked ${file.name}; it now holds this browser's data.`;
     },
     async syncWrite(now) {
-      if (!S.syncHandle) return;
+      const handle = S.syncHandle;
+      if (!handle) return;
       clearTimeout(S._syncTimer);
       const write = async () => {
-        if (!(await S.syncPermission(false))) { S.syncStatus = 'reconnect needed'; return; }
-        const w = await S.syncHandle.createWritable();
+        if (!(await S.syncPermission(false, handle))) { S.syncStatus = 'reconnect needed'; return; }
+        if (handle !== S.syncHandle) return;
+        const w = await handle.createWritable();
         await w.write(S.backupText()); await w.close();
         S.syncStatus = 'saved ' + new Date().toLocaleTimeString();
       };
@@ -134,13 +174,16 @@ window.HMS = window.HMS || {};
     async syncUnlink() { S.syncHandle = null; await IDB.del('syncHandle'); },
 
     isEmpty() { return !S.state.holdings.stock.length && !S.state.holdings.mf.length && !S.state.trades.length && !S.state.flows.length; },
-    override(key) { return S.state.overrides[key] || (S.state.overrides[key] = {}); },
+    override(key, state = S.state) {
+      const entries = state.overrides;
+      if (!Object.hasOwn(entries, key)) {
+        Object.defineProperty(entries, key, { value: Object.create(null), enumerable: true, writable: true, configurable: true });
+      }
+      return entries[key];
+    },
     backupText() { return JSON.stringify({ app: 'hms-portfolio', ...S.state }, null, 1); },
     restore(text) {
-      const data = JSON.parse(text);
-      if (data.app !== 'hms-portfolio' || !data.holdings) throw new Error('This is not an HMS Portfolio backup file.');
-      delete data.app;
-      S.state = merge(defaults(), data);
+      S.state = readBackup(text);
       S.save();
     },
     logImport(entry) {

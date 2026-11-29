@@ -1,0 +1,93 @@
+// Secondary-source SIF inventory from sif360.com, Regular Growth plans, as of 27 Nov 2026.
+window.HMS = window.HMS || {};
+(function (H) {
+  const labels = {
+    EL: 'Equity Long-Short',
+    EX: 'Equity Ex-Top 100 Long-Short',
+    SR: 'Sector Rotation Long-Short',
+    HY: 'Hybrid Long-Short',
+    AA: 'Active Asset Allocator Long-Short',
+  };
+  const rows = [
+    ['Altiva', 'Edelweiss Mutual Fund', 'HY', '2025-10-24', 11.02, 10.22, -0.17, 3.90, 'altiva-hybrid-long-short-fund'],
+    ['Altiva', 'Edelweiss Mutual Fund', 'EX', '2026-06-10', 10.70, 6.99, -5.27, null, 'altiva-equity-ex-top-100-long-short-fund'],
+    ['Altiva', 'Edelweiss Mutual Fund', 'EL', '2026-10-05', 11.17, 11.71, null, null, 'altiva-equity-long-short-fund'],
+    ['Apex', 'Aditya Birla Sun Life Mutual Fund', 'HY', '2026-03-30', 10.97, 9.69, 2.86, 8.39, 'apex-hybrid-long-short-fund'],
+    ['Apex', 'Aditya Birla Sun Life Mutual Fund', 'EL', '2026-09-01', 10.71, 7.10, null, null, 'apex-equity-long-short-fund'],
+    ['Apex', 'Aditya Birla Sun Life Mutual Fund', 'EX', '2026-09-01', 10.16, 1.60, null, null, 'apex-equity-ex-top-100-long-short-fund'],
+    ['Arthaya', 'Union Mutual Fund', 'EL', '2026-05-29', 10.69, 6.90, 6.31, 7.01, 'arthaya-equity-long-short-fund'],
+    ['Arudha', 'Bandhan Mutual Fund', 'HY', '2026-02-04', 10.46, 4.62, 1.01, 3.20, 'arudha-hybrid-long-short-fund'],
+    ['Arudha', 'Bandhan Mutual Fund', 'EL', '2026-03-30', 10.57, 5.67, 0.53, 4.25, 'arudha-equity-long-short-fund'],
+    ['Diviniti', 'ITI Mutual Fund', 'EL', '2025-12-03', 921.16, -7.96, -1.41, 0.09, 'diviniti-equity-long-short-fund'],
+    ['Dyna', '360 ONE Asset', 'EL', '2026-02-27', 10.50, 4.96, -1.85, 1.37, 'dyna-equity-long-short-fund'],
+    ['Dyna', '360 ONE Asset', 'AA', '2026-03-30', 10.37, 3.68, -1.59, 2.24, 'dyna-active-asset-allocator-long-short-fund'],
+    ['Dyna', '360 ONE Asset', 'EX', '2026-06-29', 11.12, 11.18, -0.60, null, 'dyna-equity-ex-top-100-long-short-fund'],
+    ['Eminence', 'AlphaGrep Mutual Fund', 'HY', '2026-11-09', 9.98, -0.15, null, null, 'eminence-hybrid-long-short-fund'],
+    ['Infinity', 'Kotak Mahindra Mutual Fund', 'HY', '2026-07-09', 10.59, 5.94, 2.74, null, 'infinity-hybrid-long-short-fund'],
+    ['iSIF', 'ICICI Prudential Mutual Fund', 'HY', '2026-02-05', 10.88, 8.76, 2.09, 9.35, 'isif-hybrid-long-short-fund'],
+    ['iSIF', 'ICICI Prudential Mutual Fund', 'EX', '2026-02-05', 10.26, 2.60, -1.54, 2.50, 'isif-equity-ex-top-100-long-short-fund'],
+    ['iSIF', 'ICICI Prudential Mutual Fund', 'EL', '2026-06-08', 10.81, 8.10, -0.55, null, 'isif-equity-long-short-fund'],
+    ['iSIF', 'ICICI Prudential Mutual Fund', 'AA', '2026-06-08', 10.42, 4.17, -0.16, null, 'isif-active-asset-allocator-long-short-fund'],
+    ['Magnum', 'SBI Mutual Fund', 'HY', '2025-10-29', 10.52, 5.22, -0.47, 2.12, 'magnum-hybrid-long-short-fund'],
+    ['Magnum', 'SBI Mutual Fund', 'EX', '2026-09-02', 9.90, -1.02, null, null, 'magnum-equity-ex-top-100-long-short-fund'],
+    ['MSIF', 'Mahindra Manulife Mutual Fund', 'EL', '2026-10-26', 10.40, 3.98, null, null, 'msif-equity-long-short-fund'],
+    ['Platinum', 'Mirae Asset Mutual Fund', 'HY', '2026-06-11', 10.29, 2.90, 1.02, null, 'platinum-hybrid-long-short-fund'],
+    ['Prism', 'Jio BlackRock Mutual Fund', 'HY', '2026-07-23', 10.31, 3.10, 1.75, null, 'prism-hybrid-long-short-fund'],
+    ['qsif', 'quant Mutual Fund', 'EL', '2025-10-08', 11.22, 12.16, 1.19, 9.17, 'qsif-equity-long-short-fund'],
+    ['qsif', 'quant Mutual Fund', 'HY', '2025-10-20', 12.77, 27.74, 16.77, 23.48, 'qsif-hybrid-long-short-fund'],
+    ['qsif', 'quant Mutual Fund', 'EX', '2025-11-13', 11.38, 13.83, -0.08, 13.42, 'qsif-equity-ex-top-100-long-short-fund'],
+    ['qsif', 'quant Mutual Fund', 'SR', '2026-05-18', 10.47, 4.72, 2.60, 3.99, 'qsif-sector-rotation-long-short-fund'],
+    ['qsif', 'quant Mutual Fund', 'AA', '2026-04-24', 12.83, 28.33, 11.75, 25.12, 'qsif-active-asset-allocator-long-short-fund'],
+    ['RedHex', 'HSBC Mutual Fund', 'HY', '2026-06-25', 10.31, 3.15, 1.45, null, 'redhex-hybrid-long-short-fund'],
+    ['Sapphire', 'Franklin Templeton Mutual Fund', 'EL', '2026-04-29', 1024.51, 2.45, 1.22, 2.02, 'sapphire-equity-long-short-fund'],
+    ['Select', 'Sundaram Mutual Fund', 'EX', '2026-11-11', 10.14, 1.35, null, null, 'select-equity-ex-top-100-long-short-fund'],
+    ['Summit', 'Invesco Mutual Fund', 'EL', '2026-07-24', 11.08, 10.80, 4.43, null, 'summit-equity-long-short-fund'],
+    ['Summit', 'Invesco Mutual Fund', 'AA', '2026-11-04', 10.08, 0.83, null, null, 'summit-active-asset-allocator-long-short-fund'],
+    ['Titanium', 'Tata Mutual Fund', 'HY', '2025-12-17', 10.54, 5.43, 4.24, 5.83, 'titanium-hybrid-long-short-fund'],
+    ['Titanium', 'Tata Mutual Fund', 'EL', '2026-05-20', 10.84, 8.45, 3.16, 7.49, 'titanium-equity-long-short-fund'],
+    ['Titanium', 'Tata Mutual Fund', 'AA', '2026-10-16', 10.16, 1.56, null, null, 'titanium-active-asset-allocator-long-short-fund'],
+    ['WSIF', 'The Wealth Company Mutual Fund', 'EL', '2026-05-11', 10.84, 8.43, 2.14, 8.18, 'wsif-equity-long-short-fund'],
+    ['WSIF', 'The Wealth Company Mutual Fund', 'EX', '2026-05-11', 10.76, 7.56, -0.42, 7.04, 'wsif-equity-ex-top-100-long-short-fund'],
+  ];
+  H.SIFS = {
+    asOf: '2026-11-27',
+    minHistoryMonths: 3,
+    source: 'https://www.sif360.com/sifPerformance',
+    categories: [
+      { code: 'EL', name: `${labels.EL} Funds`, description: 'Equity strategies that can combine long positions with controlled short exposure.' },
+      { code: 'EX', name: `${labels.EX} Funds`, description: 'Long-short equity strategies focused outside the largest 100 listed companies.' },
+      { code: 'HY', name: `${labels.HY} Funds`, description: 'Hybrid equity and debt portfolios that can use long-short positioning.' },
+      { code: 'AA', name: `${labels.AA} Funds`, description: 'Strategies that actively change allocations across asset classes and may use long-short exposure.' },
+      { code: 'SR', name: `${labels.SR} Funds`, description: 'Strategies that rotate between sectors using long and short positioning.' },
+    ],
+    anomalies: {
+      'qsif-hybrid-long-short-fund': 'Reported 3M return of 16.77% includes an unusually large monthly move; verify before comparison.',
+      'qsif-active-asset-allocator-long-short-fund': 'Reported 6M return of 25.12% is unusually high for the category; verify before comparison.',
+      'arthaya-equity-long-short-fund': 'A 6M value is reported despite less than six complete calendar months at the cutoff.',
+    },
+    twoFundFramework: {
+      category: 'HY',
+      title: 'Guidance-based two-fund watchlist',
+      summary: 'Use two complementary strategy roles rather than selecting the two highest returns. Both candidates remain verification-required because riskometer, drawdown, tax, liquidity and primary-source data are incomplete.',
+      candidates: [
+        {
+          slug: 'altiva-hybrid-long-short-fund',
+          role: 'Lower-risk core / Arbitrage Plus',
+          horizon: 'About 18 months or longer',
+          reason: 'The guidance places Altiva in the lower-risk Arbitrage Plus group and notes stronger early absolute and risk-adjusted results in the limited sample.',
+        },
+        {
+          slug: 'arudha-hybrid-long-short-fund',
+          role: 'Debt-oriented diversifier / Debt Plus',
+          horizon: 'About 24 months or longer',
+          reason: 'The guidance places Arudha in the Income/Arbitrage or Debt Plus group and notes a smaller early drawdown than the higher-risk iSIF comparison.',
+        },
+      ],
+    },
+    schemes: rows.map(([brand, amc, category, inception, nav, sinceInception, r3, r6, slug]) => ({
+      brand, amc, category, inception, nav, sinceInception, r3, r6, slug,
+      name: labels[category],
+      url: `https://www.sif360.com/sifs/${slug}`,
+    })),
+  };
+})(window.HMS);

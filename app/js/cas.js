@@ -7,6 +7,8 @@ window.HMS = window.HMS || {};
     return loading ||= new Promise((ok, fail) => {
       const s = document.createElement('script');
       s.src = PDFJS + 'pdf.min.js';
+      s.integrity = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
+      s.crossOrigin = 'anonymous';
       s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(pdfjsLib); };
       s.onerror = () => { loading = null; fail(new Error('Could not load the PDF reader (needs internet).')); };
       document.head.appendChild(s);
@@ -15,7 +17,7 @@ window.HMS = window.HMS || {};
 
   async function pdfText(file) {
     const lib = await loadPdfJs();
-    const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
     // CAS PDFs are protected with a password chosen when requesting them (usually PAN-based); it is never stored.
     task.onPassword = (update, reason) => {
       const pw = prompt(reason === lib.PasswordResponses.INCORRECT_PASSWORD ? 'Wrong password. Enter the CAS PDF password again:' : 'Enter the CAS PDF password:');

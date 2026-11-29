@@ -1,3 +1,7 @@
 # Personal portfolio files: never commit to a public repo
 Holdings/
 _site/
+/.cache/series/
+/.cache/market-data.js
+/HistoricalData/series/
+/HistoricalData/market-data.js

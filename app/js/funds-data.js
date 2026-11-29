@@ -89,7 +89,7 @@ HMS.FUNDS = {
   marketTabs: [
     { title: 'India', symbols: [['BSE:SENSEX', 'Sensex'], ['BSE:NIFTYBEES', 'Nifty 50 (Nippon Nifty BeES ETF)'], ['BSE:BSE500', 'BSE 500'], ['AMEX:SMIN', 'MSCI India Small Cap ETF (US$)']] },
     { title: 'Global', symbols: [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['CAPITALCOM:VIX', 'VIX (US equity volatility)'], ['FRED:DGS10', 'US 10Y yield % (daily)']] },
-    { title: 'Gold & FX', symbols: [['TVC:GOLD', 'Gold'], ['TVC:SILVER', 'Silver'], ['FX_IDC:USDINR', 'USD/INR'], ['TVC:UKOIL', 'Brent crude']] },
+    { title: 'Gold & FX', symbols: [['TVC:GOLDSILVER', 'Gold / Silver ratio'], ['TVC:GOLD', 'Gold'], ['TVC:SILVER', 'Silver'], ['FX_IDC:USDINR', 'USD/INR'], ['TVC:UKOIL', 'Brent crude']] },
   ],
   // Live sentiment gauges (both APIs allow browser requests). Colours follow each source's own gauge.
   sentiment: [

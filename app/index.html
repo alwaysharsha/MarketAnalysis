@@ -3,43 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HMS Portfolio Analyser — Stocks, Mutual Funds &amp; Planning</title>
+<title>Market Portfolio Analyser — Stocks, Mutual Funds &amp; Planning</title>
 <link rel="stylesheet" href="css/app.css">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
 </head>
 <body>
 <header class="top">
   <div>
-    <h1>HMS Portfolio Analyser</h1>
+    <h1>Market Portfolio Analyser</h1>
     <div class="sub">Stocks · Mutual funds · Financial planning — your data stays in this browser</div>
   </div>
-  <div class="actions">
-    <button class="primary" id="btnUpload">Upload files</button>
-    <button id="btnSample">Load sample data</button>
-    <button id="btnBackup">Download backup</button>
-    <button id="btnRestore">Restore backup</button>
-    <input type="file" id="fileCsv" accept=".csv,.txt,.xlsx,.xls,.pdf,text/csv" multiple hidden>
-    <input type="file" id="fileBackup" accept=".json,application/json" hidden>
-  </div>
+  <input type="file" id="fileCsv" accept=".csv,.txt,.xlsx,.xls,.pdf,text/csv" multiple hidden>
+  <input type="file" id="fileBackup" accept=".json,application/json" hidden>
 </header>
 
 <main>
   <div class="band" id="band"></div>
 
-  <nav class="tabs" id="tabs">
-    <a href="#advisor" data-tab="advisor">Advisor</a>
-    <a href="#charts" data-tab="charts">Charts</a>
-    <a href="#funds" data-tab="funds">Fund analysis</a>
-    <a href="#mf" data-tab="mf">MF portfolio</a>
-    <a href="#stock" data-tab="stock">Stocks portfolio</a>
-    <a href="#plan" data-tab="plan">Financial planning</a>
-    <a href="#data" data-tab="data">Data &amp; settings</a>
+  <nav class="tabs primary-tabs" id="primaryTabs" aria-label="Application sections">
+    <a href="#market-conditions" data-group="markets">Markets</a>
+    <a href="#advisor" data-group="portfolio">Personal Portfolio</a>
+    <a href="#data" data-group="settings">Settings</a>
+  </nav>
+  <nav class="tabs secondary-tabs" id="tabs" aria-label="Section pages">
+    <a href="#market-conditions" data-tab="market-conditions" data-group="markets">Market conditions</a>
+    <a href="#market" data-tab="market" data-group="markets">Charts &amp; indicators</a>
+    <a href="#funds" data-tab="funds" data-group="markets">Mutual Funds</a>
+    <a href="#sif" data-tab="sif" data-group="markets">SIFs</a>
+    <a href="#market-sites" data-tab="market-sites" data-group="markets">Market Related Sites</a>
+    <a href="#advisor" data-tab="advisor" data-group="portfolio">Advisor</a>
+    <a href="#charts" data-tab="charts" data-group="portfolio">Portfolio charts</a>
+    <a href="#mf" data-tab="mf" data-group="portfolio">MF portfolio</a>
+    <a href="#stock" data-tab="stock" data-group="portfolio">Stocks portfolio</a>
+    <a href="#plan" data-tab="plan" data-group="portfolio">Financial planning</a>
+    <a href="#data" data-tab="data" data-group="settings">Data &amp; settings</a>
   </nav>
 
+  <section class="tab" id="tab-market-conditions"></section>
   <section class="tab" id="tab-advisor"></section>
   <section class="tab" id="tab-charts"></section>
+  <section class="tab" id="tab-market"></section>
+  <section class="tab" id="tab-market-sites"></section>
   <section class="tab" id="tab-funds"></section>
+  <section class="tab" id="tab-sif"></section>
   <section class="tab" id="tab-mf"></section>
   <section class="tab" id="tab-stock"></section>
   <section class="tab" id="tab-plan"></section>
@@ -56,6 +63,7 @@
 <script src="js/importers.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/funds-data.js"></script>
+<script src="js/sif-data.js"></script>
 <script src="js/amfi.js"></script>
 <script src="js/cas.js"></script>
 <script src="js/advisor.js"></script>

@@ -6,9 +6,12 @@ Personal analysis of stocks, mutual funds and financial planning, built so it ca
 
 1. Open [app/index.html](app/index.html) in a browser (no install or build step).
 2. Click **Load sample data**, or upload your Zerodha CSVs with **Upload CSV**.
-3. Use the tabs: Charts · Fund analysis · MF portfolio · Stocks portfolio · Financial planning · Data & settings.
+3. Use the nested tabs:
+   - **Markets:** Market conditions · Charts & indicators · Mutual Funds · SIFs · Market Related Sites
+   - **Personal Portfolio:** Advisor · Portfolio charts · MF portfolio · Stocks portfolio · Financial planning
+   - **Settings:** Data & settings, including upload, sample-data and backup actions
 
-Your data is saved automatically **in this browser only** (IndexedDB). Use **Download backup** to move it to another device and **Restore backup** there, or link a sync file in your own cloud folder (Data & settings). The holdings and trades CSVs can be edited in Excel and uploaded again.
+Your data is saved automatically **in this browser only** (IndexedDB). Use **Download backup** to move it to another device and **Restore backup** there, or link a sync file in your own cloud folder (Data & settings). The holdings and trades CSVs can be edited in Excel and uploaded again. CSV exports prefix formula-like text with an apostrophe so spreadsheets treat it as text.
 
 ## Page layout
 
@@ -17,19 +20,26 @@ Refer [PageLayout.md](PageLayout.md). Implemented as:
 | Area | What it shows |
 | --- | --- |
 | Top band | Portfolio value, invested, P&L; Equity / Debt-Liquid / Gold-Silver / International % with target markers and the ₹ gap to target |
-| Advisor (default tab) | Market conditions (Nifty PE, Fed balance sheet, MOVE, live Market Mood Index and Fear & Greed) turned into a stance and "what to do"; asset-allocation actions; **one plan across stocks and MFs** (money freed by exits/trims → underweight gold / international sleeves, rest to the model equity funds, paced by the stance); MF recommendations (KEEP / START / STOP SIP / TRIM / EXIT, from the MF report); rule-based stock recommendations on current holdings (concentration, tiny positions, big losers/winners vs sentiment, duplicate and thematic ETFs) |
-| Charts | Allocation, current vs target, top holdings, P&L by holding, stock sectors, tax status (free to sell vs locked by short-term tax or exit load), live Market Mood Index (Tickertape) and Fear & Greed (CNN) in their own colour zones, live TradingView market widget (Nifty 50 via the Nifty BeES ETF on BSE, Sensex, S&P 500, Nasdaq 100, VIX, US 10Y, gold, USD/INR), links to PE / Fed / MOVE |
-| Fund analysis | Recommended funds per category from the MF report (ratios, overlap %, fund managers with recent changes highlighted), which ones you hold, and your funds that are not on the list (thematic ones flagged) |
+| Market conditions | Nifty PE, Fed balance sheet, MOVE, live Market Mood Index and Fear & Greed turned into a stance and "what to do"; displays the report date and live-sentiment fetch time without displaying portfolio data |
+| Advisor (Personal Portfolio) | Asset-allocation actions; **one plan across stocks and MFs** (money freed by exits/trims → underweight gold / international sleeves, rest to the model equity funds, paced by the market stance); MF recommendations (KEEP / START / STOP SIP / TRIM / EXIT, from the MF report); rule-based stock recommendations on current holdings (concentration, tiny positions, big losers/winners vs sentiment, duplicate and thematic ETFs) |
+| Charts | Allocation, current vs target, top holdings, P&L by holding, stock sectors, tax status (free to sell vs locked by short-term tax or exit load) |
+| Market indicators | One tabbed daily chart for Nifty 50, Nifty Smallcap 250 / Nifty 50, Nifty Midcap 150 / Nifty 50, Nifty Bank / Nifty 50, S&P 500, Nasdaq Composite, FII/FPI and DII net cash-market flows, India VIX and Nifty 50 P/E; shows the latest data-through date, a 21-session market summary, reading guides, the India and US sentiment gauges, Fed / MOVE source links and TradingView's India, global, gold and FX widget |
+| Market Related Sites | Directory of the external data and research websites used by the app, with a short description of each source |
+| Mutual Funds (Markets) | Recommended funds per category from the MF report (ratios, overlap %, fund managers with recent changes highlighted), which ones you hold, and your funds that are not on the list (thematic ones flagged) |
+| SIFs (Markets) | All known Specialized Investment Funds grouped by category, with three-month eligibility gates, expanded peer comparisons, source-quality warnings and conservative recommendation labels |
 | MF portfolio / Stocks portfolio | Holdings with lot-wise purchase dates, editable asset class, tax class, exit load and target %; **Apply MF report model targets** (adds recommended funds you don't hold yet as *planned* funds with 0 units; they stay until real units are uploaded); SIPs and STPs (MF tab); tax- and exit-load-aware rebalancing; SIP split with change vs current SIPs; LTCG/loss harvesting ideas; gains already booked this FY |
 | Financial planning | The retirement calculator ([FinancialPlanning](FinancialPlanning/Readme.md)), with a button to use the portfolio value as the current corpus |
 | Data & settings | Upload help, sample files, backup/restore, sync file, AMFI NAV refresh, CSV downloads, clear data, target allocation, your decisions, tax settings, upload history and data warnings |
 
 ## Data and privacy
 
-- No server: files are read in the browser and stored in IndexedDB (database `hmsPortfolio`; older `localStorage` data under `hmsPortfolio.v1` is moved over automatically, and `localStorage` is the fallback). Nothing is uploaded anywhere. The only outside requests are the chart/Excel libraries (jsDelivr), the TradingView widget, the mood-index readings (Tickertape; goodreturns.in as a fallback when Tickertape fails; CNN) and AMFI's daily NAV file, none of which receive your data.
+- No server: files are read in the browser and stored in IndexedDB (database `hmsPortfolio`; older `localStorage` data under `hmsPortfolio.v1` is moved over automatically, and `localStorage` is the fallback). Nothing is uploaded anywhere. Outside requests load chart and PDF libraries from jsDelivr, the Excel reader from SheetJS, the TradingView widget, mood-index readings (Tickertape; goodreturns.in as a fallback when Tickertape fails; CNN), and AMFI's daily NAV file. The TradingView widget runs in a sandbox without access to portfolio storage. Backup settings are validated before replacing the current portfolio.
 - **Sync file (Chrome/Edge):** Data & settings → *Create sync file* inside a OneDrive / Google Drive / Dropbox folder. Every change is written to it; on another computer choose *Open existing sync file*. The newer copy wins. Other browsers use Download / Restore backup.
 - **AMFI refresh:** updates each fund's NAV and its official SEBI category (matched by ISIN) from amfiindia.com; the category improves auto-classification.
 - Free TradingView widgets can't show NSE symbols, `NASDAQ:NDX`, `TVC:MOVE` or `TVC:US10Y`; the widget uses `BSE:NIFTYBEES`, `FOREXCOM:NSXUSD`, `CAPITALCOM:VIX` and `FRED:DGS10` instead (edit `marketTabs` in `funds-data.js`).
+- **Market indicators freshness:** On pushes to `main` and manual runs, GitHub Pages refreshes a rolling five years of official NSE end-of-day history and FRED's S&P 500 and Nasdaq Composite closes. The daily schedule is currently disabled. It backfills five years of daily FII/FPI and DII net cash-market activity from Moneycontrol and verifies the latest session against NSE; the same figures can also be compared with Trendlyne's public FII/DII page. Pages publishes the combined chart data, not the individual CSVs; if the refresh fails, the previous deployment remains live. Positive flow bars mean net buying and negative bars mean net selling, in ₹ crore. Use **Export 5-year FII/DII CSV** to download the aligned flow history. The chart defaults to two years, with YTD, 1 week, 1/3/6/9 months and 1/3/5 years also available. Ranges are measured from the latest available close; the chart notes when the saved history is shorter. Opening the tab or clicking **Refresh data** requests the latest published file; it does not fetch intraday quotes. Ratios divide same-session index closes, with no ETF proxies. No holdings are needed or used. The Advisor's dated valuation and macro readings are separate from these charts.
+- **Compare indicators:** In **Market charts**, turn on **Compare indicators** and check the series to overlay. Each indicator has its own color, and the lines show percentage change from each series' first available close in the selected range. This makes it possible to compare Nifty 50 with the S&P 500 or Nasdaq Composite despite different exchange holidays. Turn comparison off to return to the single-indicator tabs and their original units.
+- **Market indicators from a local file:** `HistoricalData/series/` stores separate `date,value` CSVs for Nifty 50, Smallcap 250, Midcap 150, Nifty Bank, India VIX, Nifty 50 P/E, S&P 500, Nasdaq Composite, and FII/FPI and DII net flows. Run `python HistoricalData\scripts\refresh-market.py` from the project directory. It reads the CSVs, requests missing NSE reports, historical Moneycontrol institutional activity, the latest NSE institutional activity and FRED US-index closes, then regenerates `market-data.js` for [the app](app/index.html#market). Ratios are calculated from same-session index closes, not stored separately. Click **Refresh data** to load the result. Generated data is not committed. For HTTP preview, serve from the project root. **Gold / Silver ratio** is supplied directly by TradingView under **Gold & FX**.
 - Moving devices: **Download backup** (.json) → **Restore backup** on the other device.
 - Editing: download the holdings CSV (includes your targets, asset/tax class and exit loads) or trades CSV, edit, and upload again.
 - Clearing browser data deletes the saved portfolio, so keep a backup.
@@ -79,6 +89,7 @@ app/                 Website (static)
   js/cas.js          CAMS / KFintech CAS PDF reader
   js/advisor.js      Market stance and recommendations
   js/funds-data.js   Recommended funds (from the MF report; update monthly)
+  js/sif-data.js     SIF category inventory and secondary-source comparison data
   js/samples.js      Generated from samples/*.csv
   js/ui.js           Tabs, tables, charts
 samples/             Sample Zerodha CSVs
@@ -88,6 +99,7 @@ index.html           Redirects to app/ (site root on GitHub Pages)
 Holdings/            Your own files; git-ignored and never published
 FinancialPlanning/   Retirement calculator (embedded in the app)
 MutualFunds/         Monthly MF analysis report and guidance
+SIF/                 SIF eligibility, comparison, source and recommendation rules
 Stocks/              Stock notes and sentiment links
 ```
 
@@ -101,7 +113,7 @@ Stocks/              Stock notes and sentiment links
 4. Asset-class and tax-class classification with per-holding overrides.
 5. FIFO lots, gains booked this FY, tax estimate with loss set-off and the ₹1.25 L exemption, exit loads.
 6. Rebalancing per portfolio with targets, new money, deferral of locked units, trade list CSV, SIP split, harvesting ideas.
-7. Fund analysis tab from the MF report; charts tab with live market widget.
+7. Mutual Funds market tab from the MF report; charts tab with live market widget.
 8. Retirement calculator embedded with corpus prefill.
 
 ### Done (v2)
@@ -141,4 +153,4 @@ See [Stocks/Readme.md](Stocks/Readme.md).
 - Continue with Helios Flexi cap instead of HDFC Flexi cap as the overlap with Parag Parikh Flexi cap the fund overlap is low.
 - In Stocks exclude the ETFs (Excluding the GOLDCASE and SILVERCASE ETFs)
 
-These are applied in the app under Data & settings → **Your decisions** (keep list, swap list, ETFs to include) and override the MF report everywhere (Advisor, Fund analysis, SIP/STP assessments, model targets).
+These are applied in the app under Data & settings → **Your decisions** (keep list, swap list, ETFs to include) and override the MF report everywhere (Advisor, Mutual Funds, SIP/STP assessments, model targets).

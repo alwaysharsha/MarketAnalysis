@@ -120,7 +120,7 @@ window.HMS = window.HMS || {};
   /* ---------- top band ---------- */
   function renderBand() {
     const v = V, t = S.state.targets;
-    if (!v.rows.length) { $('band').innerHTML = `<div class="kpis"><div class="kpi"><div class="l">Portfolio</div><div class="v">—</div></div></div><div class="muted">Upload data to see Equity / Debt / Gold / International split.</div>`; return; }
+    if (!v.rows.length) { $('band').innerHTML = `<div class="kpis"><div class="kpi"><div class="l">Portfolio</div><div class="v">—</div></div></div><div class="muted">No portfolio data uploaded. Upload data to see Equity / Debt / Gold / International split.</div>`; return; }
     const pnl = v.total - v.cost;
     const tSum = Object.values(t).reduce((a, b) => a + (+b || 0), 0) || 100;
     const rows = Object.entries(E.ASSET).map(([k, label]) => {
@@ -135,13 +135,14 @@ window.HMS = window.HMS || {};
       <div class="kpi"><div class="l">Invested</div><div class="v">${U.inr(v.cost)}</div></div>
       <div class="kpi"><div class="l">Unrealised P&amp;L</div><div class="v">${money(pnl)}</div><div class="small">${U.pct(v.cost ? pnl / v.cost * 100 : 0)}</div></div>
       <div class="kpi"><div class="l">Holdings</div><div class="v">${v.rows.length}</div><div class="small">${v.rows.filter(r => r.portfolio === 'stock').length} stocks · ${v.rows.filter(r => r.portfolio === 'mf').length} MFs</div></div>
-    </div><div>${rows}<div class="small">Red marker = target (set in <a href="#data">Data &amp; settings</a>). Covers stocks and MFs together.</div></div>`;
+    </div><div>${rows}<div class="small">Red marker = target (set in <a href="#data">Data &amp; settings</a>). Covers stocks and MFs together.</div>
+      <div class="data-through">Portfolio data updated: ${S.state.updatedAt ? U.fmtDateTime(S.state.updatedAt) : 'unknown'}</div></div>`;
   }
 
   /* ---------- charts tab ---------- */
   function renderCharts() {
     const el = $('tab-charts');
-    if (!V.rows.length) { el.innerHTML = emptyState() + indicatorsPanel(); mountTradingView(); loadSentiment(); return; }
+    if (!V.rows.length) { el.innerHTML = emptyState(); return; }
     el.innerHTML = `<div class="grid">
       <div class="panel"><h2>Asset allocation</h2><div class="chart-box"><canvas id="cAlloc"></canvas></div></div>
       <div class="panel"><h2>Current vs target (%)</h2><div class="chart-box"><canvas id="cTarget"></canvas></div></div>
@@ -150,7 +151,7 @@ window.HMS = window.HMS || {};
       <div class="panel"><h2>Stocks by sector</h2><div class="chart-box"><canvas id="cSector"></canvas></div></div>
       ${S.state.settings.showTax ? `<div class="panel"><h2>Tax status: what can be sold now</h2><div class="chart-box"><canvas id="cTax"></canvas></div>
         <p class="small">Free = no exit load and no short-term gain. Locked units become free on the dates shown in the portfolio tabs.</p></div>` : ''}
-    </div>${indicatorsPanel()}`;
+    </div>`;
     const keys = Object.keys(E.ASSET);
     chart('cAlloc', { type: 'doughnut', data: { labels: keys.map(k => E.ASSET[k]), datasets: [{ data: keys.map(k => U.round(V.byAsset[k])), backgroundColor: keys.map(k => COLORS[k]) }] },
       options: { plugins: { tooltip: { callbacks: { label: c => `${c.label}: ${U.inr(c.raw)} (${U.pct(c.raw / V.total * 100)})` } } } } });
@@ -175,71 +176,383 @@ window.HMS = window.HMS || {};
       { label: 'Short-term gain', data: ports.map(p => U.round(sum(p, 'stLocked'))), backgroundColor: '#c77d00' },
       { label: 'Inside exit load', data: ports.map(p => U.round(sum(p, 'loadLocked'))), backgroundColor: '#b23a48' }] },
       options: { scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { tooltip: { callbacks: { label: c => `${c.dataset.label}: ${U.inr(c.raw)}` } } } } });
-    mountTradingView();
-    loadSentiment();
   }
 
   /* ---------- live sentiment (Tickertape MMI, CNN Fear & Greed) ---------- */
+  let sentimentRequest;
   async function loadSentiment(force = false) {
     const st = S.state.sentiment || (S.state.sentiment = {});
-    paintSentiment();
-    if (!force && st.at && st.mmi && st.fg && Date.now() - Date.parse(st.at) < 3600e3) return;
-    await Promise.all(H.FUNDS.sentiment.map(async s => {
+    if (sentimentRequest) { paintSentiment(); return sentimentRequest; }
+    if (!force && st.at && Date.now() - Date.parse(st.at) < 3600e3) { paintSentiment(); return; }
+    sentimentRequest = Promise.all(H.FUNDS.sentiment.map(async s => {
       try {
-        const j = await (await fetch(s.api, { signal: AbortSignal.timeout(8000) })).json();
-        if (s.id === 'mmi') st.mmi = { value: +j.data.indicator, date: j.data.date };
-        else st.fg = { value: +j.fear_and_greed.score, date: j.fear_and_greed.timestamp };
+        const response = await fetch(s.api, { signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const j = await response.json();
+        const [raw, date] = s.id === 'mmi' ? [j.data?.indicator, j.data?.date] : [j.fear_and_greed?.score, j.fear_and_greed?.timestamp];
+        if (raw == null || raw === '' || !(+raw >= 0 && +raw <= 100) || !Number.isFinite(Date.parse(date))) throw new Error('Invalid reading');
+        st[s.id] = { value: +raw, date };
       } catch (e) {
+        console.warn(`${s.name} refresh failed: ${e.message}`);
         if (s.id === 'mmi') await mmiFallback(st);
       }
-    }));
-    st.at = new Date().toISOString();
-    S.save(); paintSentiment();
+    })).then(() => { st.at = new Date().toISOString(); S.save(); }).finally(() => {
+      sentimentRequest = null;
+      paintSentiment();
+    });
+    paintSentiment();
+    return sentimentRequest;
   }
   // Goodreturns republishes Tickertape's MMI in a hidden input on its page.
   async function mmiFallback(st) {
     try {
-      const html = await (await fetch('https://www.goodreturns.in/market-mood-index.html', { signal: AbortSignal.timeout(10000) })).text();
+      const response = await fetch('https://www.goodreturns.in/market-mood-index.html', { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const html = await response.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const v = parseFloat(doc.getElementById('market-fng-gauge-value')?.value);
-      if (v >= 0 && v <= 100) st.mmi = { value: v, date: new Date().toISOString(), source: 'goodreturns.in' };
-    } catch (e) { /* keep the last saved reading */ }
+      if (!(v >= 0 && v <= 100)) throw new Error('Invalid reading');
+      st.mmi = { value: v, date: new Date().toISOString(), source: 'goodreturns.in' };
+    } catch (e) { console.warn(`Market Mood Index fallback failed: ${e.message}`); }
   }
   function paintSentiment() {
     const st = S.state.sentiment || {};
+    const freshness = $('marketSentimentThrough');
+    if (freshness) freshness.textContent = st.at ? `Sentiment fetched: ${U.fmtDateTime(st.at)}` : 'Sentiment refresh pending';
     for (const s of H.FUNDS.sentiment) {
       const el = $('sent-' + s.id);
       if (!el) continue;
       const d = st[s.id];
-      if (!d || !isFinite(d.value)) { el.innerHTML = `<div class="small">${esc(s.name)}</div><div class="v muted">…</div><div class="s">loading · <a href="${s.url}" target="_blank" rel="noopener">source</a></div>`; continue; }
+      if (!d || !isFinite(d.value)) { el.innerHTML = `<div class="sentiment-label">${esc(s.name)}</div><div class="s">${sentimentRequest ? 'Loading…' : 'Reading unavailable'} · <a href="${s.url}" target="_blank" rel="noopener">source</a></div>`; continue; }
       const z = s.zones.find(x => d.value < x[0]) || s.zones.at(-1);
       let lo = 0;
       const bar = s.zones.map(([hi, , c]) => { const w = Math.min(hi, 100) - lo; lo = Math.min(hi, 100); return `<span style="flex:${w};background:${c}"></span>`; }).join('');
-      el.innerHTML = `<div class="small">${esc(s.name)}</div>
+      el.innerHTML = `<div class="sentiment-label">${esc(s.name)}</div>
         <div class="v" style="color:${z[2]}">${d.value.toFixed(1)} <span style="font-size:14px">${z[1]}</span></div>
         <div class="gauge">${bar}<i style="left:${Math.max(0, Math.min(100, d.value))}%"></i></div>
-        <div class="s">as of ${esc(new Date(d.date).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))} · <a href="${s.url}" target="_blank" rel="noopener">source</a></div>`;
+        <div class="s">${d.source ? 'Retrieved' : 'Reading as of'} ${esc(U.fmtDateTime(d.date))} · <a href="${s.url}" target="_blank" rel="noopener">source</a></div>`;
     }
   }
-  function indicatorsPanel() {
-    return `<div class="panel"><h2>Market indicators</h2>
-      <div class="cards">${H.FUNDS.sentiment.map(s => `<div class="card" id="sent-${s.id}"></div>`).join('')}${H.FUNDS.indicators.map(i => `<div class="card"><div class="small">${esc(i.name)}</div><div class="v">${esc(i.value || '↗')}</div>
-        <div class="s">${esc(i.note)} · <a href="${i.url}" target="_blank" rel="noopener">live</a></div></div>`).join('')}</div>
-      <p class="small">Mood indices update live (refreshed hourly). Other values as of ${esc(H.FUNDS.asOf)} from the <a href="${H.FUNDS.source}#charts" target="_blank">MF report</a>; follow the links for live readings. The free TradingView widget can't show NSE indices or the MOVE index, so the Nifty 50 is shown through the Nifty BeES ETF on BSE.</p>
-      <div id="tvWidget" style="height:440px;margin-top:10px"></div></div>`;
+  function renderMarketBand() {
+    $('band').innerHTML = `<div class="market-summary">
+      <div class="market-summary-meta"><div class="band-label">Market sentiment</div>
+        <div class="data-through" id="marketSentimentThrough"></div>
+        <div class="small">Fear and greed can persist and are not entry signals on their own.</div></div>
+      ${H.FUNDS.sentiment.map(s => `<div class="card" id="sent-${s.id}"></div>`).join('')}
+    </div>`;
+    paintSentiment();
+    loadSentiment();
+  }
+
+  /* ---------- market indicators tab ---------- */
+  const marketSeries = [
+    { key: 'nifty', tab: 'Nifty 50', title: 'Nifty 50', color: '#1f7a8c', how: 'A rising line means large-cap prices are rising; it does not tell you how broadly stocks are participating.' },
+    { key: 'small', tab: 'Smallcap / Nifty', title: 'Nifty Smallcap 250 / Nifty 50', color: '#b45309', ratio: true, how: 'A rising ratio means small caps are outperforming large caps, even if both indices are falling.' },
+    { key: 'mid', tab: 'Midcap / Nifty', title: 'Nifty Midcap 150 / Nifty 50', color: '#7e22ce', ratio: true, how: 'A rising ratio means mid caps are outperforming large caps; a falling ratio signals large-cap leadership.' },
+    { key: 'bank', tab: 'Bank / Nifty', title: 'Nifty Bank / Nifty 50', color: '#166534', ratio: true, how: 'A rising ratio means banks are outperforming the broad large-cap benchmark.' },
+    { key: 'sp500', tab: 'S&P 500', title: 'S&P 500', color: '#dc2626', optional: true, how: 'Compare this US large-cap benchmark with Nifty 50 using percentage returns over the same date range.' },
+    { key: 'nasdaq', tab: 'Nasdaq', title: 'Nasdaq Composite', color: '#0891b2', optional: true, how: 'The Nasdaq Composite is technology-heavy; compare percentage returns rather than index levels.' },
+    { key: 'fii', tab: 'FII flow', title: 'FII/FPI net cash flow', color: '#2563eb', optional: true, signed: true, flow: true, comparable: false, minPoints: 1125, how: 'Positive bars are net buying and negative bars are net selling by foreign institutional and portfolio investors, in ₹ crore.' },
+    { key: 'dii', tab: 'DII flow', title: 'DII net cash flow', color: '#16a34a', optional: true, signed: true, flow: true, comparable: false, minPoints: 1125, how: 'Positive bars are net buying and negative bars are net selling by domestic institutional investors, in ₹ crore.' },
+    { key: 'vix', tab: 'India VIX', title: 'India VIX', color: '#be123c', how: 'A rising VIX means options are pricing in larger moves over the next 30 days, not a direction.' },
+    { key: 'pe', tab: 'Nifty 50 P/E', title: 'Nifty 50 P/E', color: '#1d4ed8', how: 'A higher P/E means investors pay more per rupee of earnings. Valuation alone is not a timing signal.' },
+  ];
+  const marketValue = (row, s) => Number.isFinite(row?.[s.key]) && (!s.ratio || Number.isFinite(row.nifty))
+    ? (s.ratio ? row[s.key] / row.nifty : row[s.key]) : null;
+  const marketChange = (first, last, s) => (marketValue(last, s) / marketValue(first, s) - 1) * 100;
+  const signedPct = n => `${n >= 0 ? '+' : ''}${U.pct(n, 2)}`;
+
+  function readMarketHistory() {
+    // Load the generated CSV companion even when browsers block file:// fetch.
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = `../HistoricalData/market-data.js?refresh=${Date.now()}`;
+      const finish = error => {
+        clearTimeout(timeout);
+        script.remove();
+        if (error) reject(new Error(error));
+        else resolve(script.marketHistory);
+      };
+      const timeout = setTimeout(() => finish('Market history request timed out'), 10000);
+      script.onload = () => finish();
+      script.onerror = () => finish('Market history unavailable');
+      document.head.appendChild(script);
+    });
+  }
+
+  function renderMarket() {
+    const el = $('tab-market');
+    const localFile = location.protocol === 'file:';
+    const globalLinks = H.FUNDS.indicators.filter(i => i.name !== 'Nifty 50 PE');
+    if (charts.marketHistory) { charts.marketHistory.destroy(); delete charts.marketHistory; }
+    el.innerHTML = `<div class="panel"><div class="panel-heading"><h2>Market indicators</h2>
+      <span class="data-through" id="marketDataThrough">Data through: loading…</span></div>
+      <p>Track market direction, relative strength, institutional flows, volatility and valuation in one place.</p>
+      <label for="marketRange">Chart range</label>
+      <select id="marketRange">
+        <option value="ytd">YTD</option><option value="week">1 week</option><option value="1">1 month</option>
+        <option value="3">3 months</option><option value="6">6 months</option><option value="9">9 months</option>
+        <option value="12">1 year</option><option value="24" selected>2 years</option>
+        <option value="36">3 years</option><option value="60">5 years</option>
+      </select>
+      <button id="marketRefresh" type="button">Refresh data</button>
+      <p id="marketStatus" class="small" role="status"></p><ul id="marketSummary"></ul>
+      <h3>Institutional activity</h3>
+      <div class="cards">
+        <div class="card"><div class="small">FII/FPI net cash flow</div><div class="v" id="marketFiiValue">—</div>
+          <div class="s" id="marketFiiDate">Loading…</div><button id="marketFiiChart" type="button">View FII chart</button></div>
+        <div class="card"><div class="small">DII net cash flow</div><div class="v" id="marketDiiValue">—</div>
+          <div class="s" id="marketDiiDate">Loading…</div><button id="marketDiiChart" type="button">View DII chart</button></div>
+      </div>
+      <button id="marketFlowExport" type="button" disabled>Export 5-year FII/DII CSV</button>
+      <p class="small">Daily Indian closes from the <a href="https://www.nseindia.com/all-reports" target="_blank" rel="noopener">NSE archive</a>; historical FII/FPI and DII cash-market activity from <a href="https://www.moneycontrol.com/stocks/marketstats/fii_dii_activity/index.php" target="_blank" rel="noopener">Moneycontrol</a>, with the latest session verified against <a href="https://www.nseindia.com/reports/fii-dii" target="_blank" rel="noopener">NSE</a> and available for comparison on <a href="https://trendlyne.com/macro-data/fii-dii/month/fii-month/" target="_blank" rel="noopener">Trendlyne</a>; S&amp;P 500 and Nasdaq Composite closes from <a href="https://fred.stlouisfed.org/" target="_blank" rel="noopener">FRED</a>. ${localFile
+        ? 'To download new closes, run <code>python HistoricalData\\scripts\\refresh-market.py</code> from the project directory, then click Refresh data.'
+        : 'Refresh checks for the latest published closes; it is not an intraday feed.'}</p></div>
+      <div class="panel" id="marketPlots" hidden><h2>Market charts</h2>
+        <label class="inline"><input id="marketCompare" type="checkbox"> Compare indicators</label>
+        <div class="market-chart-tabs" id="marketTabs" role="tablist" aria-label="Market indicators">
+          ${marketSeries.map((s, i) => `<button type="button" role="tab" id="marketTab-${s.key}" aria-controls="marketChartPanel" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(s.tab)}</button>`).join('')}
+        </div>
+        <fieldset id="marketCompareSeries" class="market-compare-series" hidden>
+          <legend>Indicators to compare</legend>
+          ${marketSeries.filter(s => s.comparable !== false).map(s => `<label class="inline"><input type="checkbox" value="${s.key}">
+            <span class="market-series-swatch" style="color:${s.color}" aria-hidden="true"></span>${esc(s.tab)}</label>`).join('')}
+        </fieldset>
+        <div id="marketChartPanel" role="tabpanel" aria-labelledby="marketTab-nifty" tabindex="0">
+          <h3 id="marketChartTitle"></h3><p id="marketChartValue"></p>
+          <p id="marketChartCoverage" class="small" role="status" hidden></p>
+          <div class="chart-box market-chart-box"><canvas id="marketHistory" role="img"></canvas></div>
+          <ul class="small"><li id="marketChartGuide"></li></ul>
+        </div></div>
+      <div class="panel"><h2>Global markets</h2>
+        <ul class="small"><li>Rising VIX or MOVE suggests greater expected stock or bond volatility, respectively.</li>
+        <li>Compare the Fed's balance sheet and US yields for liquidity and rates context; neither predicts the next market move.</li>
+        ${globalLinks.map(i => `<li><a href="${i.url}" target="_blank" rel="noopener">${esc(i.name)} source</a></li>`).join('')}
+        <li>In Gold &amp; FX, a rising Gold / Silver ratio means gold is outperforming silver, even if both prices are falling.</li>
+        <li>The TradingView widget uses a Nifty BeES ETF proxy. The NSE charts above use the index closes themselves.</li></ul>
+        <div id="tvWidget" style="height:440px;margin-top:10px"></div></div>`;
+    const refresh = $('marketRefresh'), range = $('marketRange'), status = $('marketStatus');
+    const tabList = $('marketTabs'), panel = $('marketChartPanel');
+    const compare = $('marketCompare'), compareSeries = $('marketCompareSeries');
+    const tabs = [...tabList.querySelectorAll('[role="tab"]')];
+    const choices = [...compareSeries.querySelectorAll('input')];
+    let rows, selected = 0;
+    const paintChart = () => {
+      if (!rows) return;
+      const active = compare.checked
+        ? choices.filter(choice => choice.checked).map(choice => marketSeries.find(s => s.key === choice.value))
+        : [marketSeries[selected]];
+      if (compare.checked) choices.forEach(choice => { choice.disabled = active.length === 1 && choice.checked; });
+      paintMarketChart(rows, range.value, active, compare.checked);
+    };
+    compare.onchange = () => {
+      const enabled = compare.checked;
+      if (enabled && !choices.some(choice => choice.checked))
+        (choices.find(choice => choice.value === marketSeries[selected].key) || choices[0]).checked = true;
+      tabList.hidden = enabled;
+      compareSeries.hidden = !enabled;
+      panel.setAttribute('role', enabled ? 'region' : 'tabpanel');
+      panel.setAttribute('aria-labelledby', enabled ? 'marketChartTitle' : tabs[selected].id);
+      paintChart();
+    };
+    compareSeries.onchange = paintChart;
+    function selectChart(index) {
+      tabs[selected].setAttribute('aria-selected', 'false');
+      tabs[selected].tabIndex = -1;
+      selected = index;
+      tabs[selected].setAttribute('aria-selected', 'true');
+      tabs[selected].tabIndex = 0;
+      panel.setAttribute('aria-labelledby', tabs[selected].id);
+      paintChart();
+    }
+    tabs.forEach((tab, i) => {
+      tab.onclick = () => selectChart(i);
+      tab.onkeydown = e => {
+        const next = { ArrowLeft: (i - 1 + tabs.length) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+        if (typeof next !== 'number') return;
+        e.preventDefault();
+        selectChart(next);
+        tabs[next].focus();
+      };
+    });
+    [['marketFiiChart', 'fii'], ['marketDiiChart', 'dii']].forEach(([id, key]) => {
+      $(id).onclick = () => {
+        compare.checked = false;
+        compare.onchange();
+        selectChart(marketSeries.findIndex(s => s.key === key));
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+    $('marketFlowExport').onclick = () => {
+      if (!rows) return;
+      const output = [['date', 'fii_net_crore', 'dii_net_crore'],
+        ...rows.filter(row => Number.isFinite(row.fii) || Number.isFinite(row.dii))
+          .map(row => [row.date, row.fii ?? '', row.dii ?? ''])];
+      U.download(`fii-dii-net-flows-${U.today()}.csv`, U.toCSV(output));
+    };
+    range.onchange = paintChart;
+    async function update(force = false) {
+      refresh.disabled = true;
+      status.textContent = 'Checking for the latest market closes…';
+      try {
+        const data = await readMarketHistory();
+        const required = marketSeries.filter(s => !s.optional);
+        const optional = marketSeries.filter(s => s.optional);
+        const valid = (row, s) => Number.isFinite(row[s.key]) && (s.signed || row[s.key] > 0);
+        if (!Array.isArray(data) || data.length < 22 || !data.every((row, i) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(row?.date) && (!i || data[i - 1].date < row.date) &&
+          required.every(s => valid(row, s))) ||
+          !optional.every(s => data.filter(row => valid(row, s)).length >= (s.minPoints || 22)))
+          throw new Error('Invalid or insufficient market history');
+        if (!status.isConnected) return;
+        rows = data;
+        $('marketFlowExport').disabled = false;
+        paintMarketSummary(rows);
+        paintInstitutionalSummary(rows);
+        $('marketPlots').hidden = false;
+        paintChart();
+        const last = rows.at(-1).date;
+        $('marketDataThrough').textContent = `Data through: ${U.fmtDate(last)} close`;
+        const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
+        const stale = Date.parse(today) - Date.parse(last) > 4 * 86400e3;
+        status.textContent = `Latest available close: ${U.fmtDate(last)}${stale ? ' — data may be stale.' : '.'}`;
+      } catch (e) {
+        status.textContent = `Market charts could not refresh (${e.message}). ${rows ? `Still showing data through ${U.fmtDate(rows.at(-1).date)}.`
+          : localFile ? 'Generate the local market data using the command below.' : 'Try again after the next data publication.'}`;
+      } finally { refresh.disabled = false; }
+      if (force) loadSentiment(true);
+    }
+    refresh.onclick = () => update(true);
+    update();
+    mountTradingView();
+  }
+
+  function paintMarketSummary(rows) {
+    const last = rows.at(-1), monthStart = rows.at(-22);
+    const byKey = key => marketSeries.find(s => s.key === key);
+    const [nifty, small, mid, vix, pe] = ['nifty', 'small', 'mid', 'vix', 'pe'].map(byKey);
+    $('marketSummary').innerHTML = `<li><b>Direction:</b> Nifty 50 ${signedPct(marketChange(monthStart, last, nifty))} over 21 sessions.</li>
+      <li><b>Size leadership:</b> Small-cap relative strength ${signedPct(marketChange(monthStart, last, small))}; mid-cap ${signedPct(marketChange(monthStart, last, mid))} vs Nifty 50 over 21 sessions.</li>
+      <li><b>Risk and valuation:</b> India VIX ${last.vix.toFixed(2)} (${signedPct(marketChange(monthStart, last, vix))} over 21 sessions); Nifty 50 P/E ${last[pe.key].toFixed(2)}x.</li>`;
+  }
+
+  function paintInstitutionalSummary(rows) {
+    const format = value => `${value >= 0 ? '+' : '-'}₹${Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })} cr`;
+    [['fii', 'marketFiiValue', 'marketFiiDate'], ['dii', 'marketDiiValue', 'marketDiiDate']].forEach(([key, valueId, dateId]) => {
+      const row = [...rows].reverse().find(item => Number.isFinite(item[key]));
+      const value = row[key];
+      $(valueId).textContent = format(value);
+      $(valueId).style.color = value >= 0 ? '#166534' : '#b91c1c';
+      $(dateId).textContent = `${value >= 0 ? 'Net buying' : 'Net selling'} · ${U.fmtDate(row.date)}`;
+    });
+  }
+
+  function paintMarketChart(rows, range, active, compare) {
+    const usableRows = rows.filter(row => active.some(item => marketValue(row, item) != null));
+    const last = usableRows.at(-1);
+    const start = new Date(last.date);
+    if (range === 'ytd') {
+      start.setUTCMonth(0, 1);
+    } else if (range === 'week') {
+      start.setUTCDate(start.getUTCDate() - 7);
+    } else {
+      const day = start.getUTCDate();
+      start.setUTCMonth(start.getUTCMonth() - Number(range), 1);
+      const month = start.getUTCMonth();
+      start.setUTCDate(day);
+      if (start.getUTCMonth() !== month) start.setUTCDate(0);
+    }
+    const cutoff = start.toISOString().slice(0, 10);
+    const selection = usableRows.filter(row => row.date >= cutoff);
+    const [s] = active;
+    const baselines = new Map(active.map(item => [item.key, selection.find(row => marketValue(row, item) != null)]));
+    const first = baselines.get(s.key);
+    const lastForSeries = [...selection].reverse().find(row => marketValue(row, s) != null);
+    const dates = `${U.fmtDate(first.date)} to ${U.fmtDate(last.date)}`;
+    const format = n => s.flow ? `${n >= 0 ? '+' : '-'}₹${Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })} cr`
+      : s.ratio ? n.toFixed(4) : n.toLocaleString('en-IN', { maximumFractionDigits: 2 }) + (s.key === 'pe' ? 'x' : '');
+    $('marketChartTitle').textContent = compare ? 'Indicator comparison' : s.title;
+    $('marketChartValue').innerHTML = compare ? dates
+      : s.flow
+        ? `<b>${format(marketValue(lastForSeries, s))}</b> latest · ${format(selection.reduce((total, row) => total + (marketValue(row, s) || 0), 0))} over shown period · ${dates}`
+        : `<b>${format(marketValue(lastForSeries, s))}</b> · ${signedPct(marketChange(first, lastForSeries, s))} · ${dates}`;
+    const coverage = $('marketChartCoverage');
+    coverage.hidden = Date.parse(usableRows[0].date) - start.getTime() <= 7 * 86400e3;
+    coverage.textContent = coverage.hidden ? '' : `The selected range starts ${U.fmtDate(cutoff)}; this series' saved history starts ${U.fmtDate(usableRows[0].date)}. Showing available data only.`;
+    $('marketChartGuide').textContent = compare
+      ? 'Each line starts at 0% on its first available close in the range, so indicators with different exchange holidays and units can be compared.'
+      : s.how;
+    const canvas = $('marketHistory');
+    if (!canvas) return;
+    canvas.setAttribute('aria-label', compare ? `Daily percentage change from the first close: ${active.map(item => item.title).join(', ')}` : `${s.title} daily history`);
+    chart('marketHistory', {
+      type: s.flow && !compare ? 'bar' : 'line',
+      data: { labels: selection.map(row => U.fmtDate(row.date)), datasets: active.map(item => {
+        const values = selection.map(row => {
+          const value = marketValue(row, item);
+          return value == null ? null : compare ? marketChange(baselines.get(item.key), row, item) : value;
+        });
+        const flowColors = values.map(value => value >= 0 ? '#16a34a' : '#dc2626');
+        return {
+          label: item.title, data: values,
+          borderColor: item.flow ? flowColors : compare ? item.color : '#1f7a8c',
+          backgroundColor: item.flow ? flowColors : compare ? item.color : 'rgba(31, 122, 140, 0.10)',
+          fill: compare ? false : 'start', borderWidth: item.flow ? 0 : 2, pointRadius: 0, spanGaps: true,
+        };
+      }) },
+      options: { interaction: { intersect: false, mode: 'index' }, scales: {
+        x: { ticks: { maxTicksLimit: 7 } },
+        ...(compare && { y: { title: { display: true, text: 'Change from first close' }, ticks: { callback: n => `${n}%` } } }),
+        ...(s.flow && !compare && { y: { title: { display: true, text: 'Net flow (₹ crore)' } } }),
+      },
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: c => compare ? `${c.dataset.label}: ${signedPct(c.parsed.y)}` : format(c.parsed.y),
+        } } } },
+    });
   }
   function mountTradingView(tabs = H.FUNDS.marketTabs) {
     const host = $('tvWidget');
-    if (!host || !navigator.onLine) return;
-    host.innerHTML = '<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
-    const s = document.createElement('script');
-    s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
-    s.async = true;
-    s.textContent = JSON.stringify({
-      colorTheme: 'light', dateRange: '12M', showChart: true, locale: 'en', width: '100%', height: 440, isTransparent: false,
+    if (!host) return;
+    if (!navigator.onLine) { host.textContent = 'TradingView charts unavailable. Try again when online.'; return; }
+    const config = {
+      colorTheme: 'light', dateRange: '12M', showChart: true, width: '100%', height: 440, isTransparent: false,
+      utm_source: '', utm_medium: 'widget', utm_campaign: 'market-overview', 'page-uri': '__NHTTP__',
       tabs: tabs.map(t => ({ title: t.title, symbols: t.symbols.map(([sym, d]) => ({ s: sym, d })) })),
-    });
-    host.firstChild.appendChild(s);
+    };
+    const frame = document.createElement('iframe');
+    frame.title = 'TradingView market overview';
+    // Let the vendor document use its own origin without executing its loader on ours.
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    frame.referrerPolicy = 'no-referrer';
+    Object.assign(frame.style, { width: '100%', height: '100%', border: '0' });
+    frame.src = `https://www.tradingview-widget.com/embed-widget/market-overview/?locale=en#${encodeURIComponent(JSON.stringify(config))}`;
+    host.replaceChildren(frame);
+  }
+
+  /* ---------- market related sites tab ---------- */
+  function renderMarketSites() {
+    const sites = [
+      ['FPI Data', 'https://fpidata.in/index.html', 'Foreign portfolio investor data and dashboards for reviewing institutional activity in Indian markets.'],
+      ['NSE India', 'https://www.nseindia.com/all-reports', 'Official source for Indian index closing values, valuation data and the latest provisional FII/FPI and DII cash-market activity.'],
+      ['Moneycontrol', 'https://www.moneycontrol.com/stocks/marketstats/fii_dii_activity/index.php', 'Historical daily FII/FPI and DII cash-market figures used to build the five-year institutional-flow charts.'],
+      ['Trendlyne', 'https://trendlyne.com/macro-data/fii-dii/month/fii-month/', 'Alternative view of FII and DII activity, useful for comparing recent, monthly and yearly institutional trends.'],
+      ['FRED', 'https://fred.stlouisfed.org/', 'Federal Reserve Economic Data source for S&P 500, Nasdaq Composite, US yields and Federal Reserve balance-sheet series.'],
+      ['Tickertape Market Mood Index', 'https://www.tickertape.in/market-mood-index', 'Indian equity-market sentiment gauge ranging from extreme fear to extreme greed.'],
+      ['Fear & Greed Tracker', 'https://feargreedtracker.com/fear-greed-index-stock-market', 'US stock-market sentiment reading used alongside Indian sentiment and volatility indicators.'],
+      ['CNBC MOVE Index', 'https://www.cnbc.com/quotes/.MOVE', 'Reference for the MOVE index, which reflects expected volatility in the US Treasury market.'],
+      ['TradingView', 'https://www.tradingview.com/', 'Interactive market-overview widgets for Indian, global, gold and foreign-exchange instruments.'],
+      ['Chartix', 'https://chartix.in/', 'Technical-analysis learning platform with CMT exam preparation and interactive labs for indicators such as RSI, MACD, ADX and Bollinger Bands.'],
+      ['SIF360', 'https://www.sif360.com/', 'Specialized Investment Fund scheme directory and comparison source used for the current SIF inventory and secondary return data.'],
+      ['AMFI India', 'https://www.amfiindia.com/', 'Official mutual-fund NAV and scheme-category data used when refreshing fund holdings.'],
+    ];
+    $('tab-market-sites').innerHTML = `<div class="panel"><h2>Market Related Sites</h2>
+      <p>External data sources and research sites used by this application.</p>
+      <div class="cards">
+        ${sites.map(([name, url, details]) => `<div class="card"><h3>${esc(name)}</h3>
+          <p>${esc(details)}</p>
+          <a href="${url}" target="_blank" rel="noopener">Open ${esc(name)}</a></div>`).join('')}
+      </div>
+      <p class="small">External sites open in a new tab and may have their own data definitions, update schedules and terms of use.</p></div>`;
   }
 
   /* ---------- fund analysis tab ---------- */
@@ -247,7 +560,7 @@ window.HMS = window.HMS || {};
     const mf = V.rows.filter(r => r.portfolio === 'mf'), F = H.FUNDS;
     const held = f => mf.filter(r => f.match.test(textOf(r))).reduce((a, r) => a + r.value, 0);
     const n = (v, d = 2, suf = '') => v == null ? '—' : v.toFixed(d) + suf;
-    let html = `<div class="panel"><h2>Recommended funds (from the MF report, ${esc(F.asOf)})</h2>
+    let html = `<div class="panel"><h2>Recommended Mutual Funds (from the MF report, ${esc(F.asOf)})</h2>
       <p class="small">${esc(F.metricsNote)} Two funds per category with holding overlap under 50%. Full reasoning in the <a href="${F.source}" target="_blank">report</a>.</p>`;
     for (const c of F.categories) {
       html += `<h3>${esc(c.name)} <span class="tag ${c.overlap < 50 ? 'buy' : 'warn'}">overlap ${c.overlap >= 100 ? '≈100% (same metal, use one)' : U.pct(c.overlap)}</span></h3>
@@ -266,6 +579,74 @@ window.HMS = window.HMS || {};
       ${others.map(({ r, m }) => `<tr><td>${esc(r.symbol)}${r.cls.thematic ? ' <span class="tag sell">thematic</span>' : ''}</td><td class="n">${U.inr(r.value)}</td><td class="n">${U.pct(r.weight)}</td>
         <td>${m?.kind === 'keep' || m?.kind === 'swapTo' || m?.kind === 'swapFrom' ? `<span class="tag buy">your decision</span> ${esc(decisionNote(m))}` : m?.kind === 'alt' ? `<span class="tag info">alternate</span> ${esc(m.a.note)}` : m?.kind === 'exit' ? `<span class="tag sell">exit / reduce</span> ${esc(m.x.note)}` : r.cls.thematic ? 'Thematic: breaks the "no thematic" rule' : r.cls.assetClass === 'debt' ? 'Debt / liquid: fine for short-term money' : 'Not reviewed in the report'}</td></tr>`).join('')}</table></div>`;
     $('tab-funds').innerHTML = html + '</div>';
+  }
+
+  /* ---------- specialized investment funds tab ---------- */
+  function renderSifs() {
+    const el = $('tab-sif'), data = H.SIFS;
+    const monthsOfHistory = inception => {
+      const start = new Date(`${inception}T00:00:00Z`), end = new Date(`${data.asOf}T00:00:00Z`);
+      let months = (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth();
+      if (end.getUTCDate() < start.getUTCDate()) months--;
+      return Math.max(0, months);
+    };
+    const watchlist = new Map(data.twoFundFramework.candidates.map((candidate, index) => [candidate.slug, { ...candidate, rank: index + 1 }]));
+    const watchlistHtml = data.twoFundFramework.candidates.map((candidate, index) => {
+      const scheme = data.schemes.find(item => item.slug === candidate.slug);
+      if (!scheme) return '';
+      const months = monthsOfHistory(scheme.inception);
+      const eligible = months >= 6 && !data.anomalies[scheme.slug];
+      return `<div class="callout ${eligible ? 'info' : 'warn'}"><b>${index + 1}. ${esc(scheme.brand)} ${esc(scheme.name)}</b>
+        <div>${esc(candidate.role)} · ${esc(candidate.horizon)}</div>
+        <div class="small">${esc(candidate.reason)}</div>
+        <div class="small"><b>${eligible ? 'Comparable — verify' : 'Do not use yet'}:</b> ${months} complete months of history; confirm the latest riskometer, SID, tax treatment, redemption terms, AMFI NAVs and common-period downside metrics before investing.</div></div>`;
+    }).join('');
+    const n = (value, digits = 2, suffix = '') => value == null ? '—' : `${value.toFixed(digits)}${suffix}`;
+    const categories = data.categories.map(category => {
+      const schemes = data.schemes.filter(scheme => scheme.category === category.code);
+      const eligible = schemes.filter(scheme => monthsOfHistory(scheme.inception) >= data.minHistoryMonths);
+      const canCompare = eligible.length >= 2;
+      const rows = schemes.map(scheme => {
+        const months = monthsOfHistory(scheme.inception);
+        const tier = months >= 6 ? 'established' : months >= data.minHistoryMonths ? 'provisional' : 'insufficient';
+        const anomaly = data.anomalies[scheme.slug];
+        const candidate = watchlist.get(scheme.slug);
+        const recommendation = tier === 'insufficient'
+          ? ['sell', 'No recommendation', `Less than ${data.minHistoryMonths} complete months of history.`]
+          : anomaly
+            ? ['warn', 'Manual review', anomaly]
+          : candidate && tier === 'established'
+            ? ['info', `Watchlist ${candidate.rank} — verify`, `${candidate.role}. Not a buy recommendation; complete the primary-data and downside checks.`]
+          : !canCompare
+            ? ['warn', 'No peer comparison', 'Fewer than two eligible schemes in this category.']
+            : tier === 'provisional'
+              ? ['warn', 'Provisional comparison', 'Three to under six months: very short history; verify primary data.']
+              : ['info', 'Comparable — verify', 'History gate passed, but primary NAV, SID terms and benchmark data remain unverified.'];
+        return `<tr><td><b>${esc(scheme.brand)} ${esc(scheme.name)}</b><div class="small">${esc(scheme.amc)}</div></td>
+          <td>${U.fmtDate(scheme.inception)}</td><td class="n">${months} mo</td><td class="n">${n(scheme.nav)}</td>
+          <td class="n">${n(scheme.r3, 2, '%')}</td><td class="n">${n(scheme.r6, 2, '%')}</td><td class="n">${n(scheme.sinceInception, 2, '%')}</td>
+          <td><span class="tag ${recommendation[0]}">${recommendation[1]}</span><div class="small">${recommendation[2]}</div></td>
+          <td class="small"><a href="${scheme.url || data.source}" target="_blank" rel="noopener">sif360</a> · secondary source</td></tr>`;
+      }).join('');
+      const categoryResult = !canCompare
+        ? '<span class="tag warn">No peer recommendation</span>'
+        : '<span class="tag info">No verified leader</span>';
+      return `<div class="panel"><div class="panel-heading"><h2>${esc(category.name)}</h2>
+          <span>${categoryResult} <span class="small">${eligible.length}/${schemes.length} pass the ${data.minHistoryMonths}-month gate</span></span></div>
+        <p class="small">${esc(category.description)}</p>
+        <div class="table-wrap"><table><tr><th>Scheme</th><th>Inception</th><th class="n">History</th><th class="n">NAV</th>
+          <th class="n">3M</th><th class="n">6M</th><th class="n">Since inception</th><th>Recommendation</th><th>Evidence</th></tr>${rows}</table></div></div>`;
+    }).join('');
+    const eligibleCount = data.schemes.filter(scheme => monthsOfHistory(scheme.inception) >= data.minHistoryMonths).length;
+    el.innerHTML = `<div class="panel"><div class="panel-heading"><h2>Specialized Investment Funds (SIFs)</h2>
+        <span class="data-through">Data through: ${U.fmtDate(data.asOf)}</span></div>
+      <div class="callout warn"><b>New, high-risk instrument.</b> The minimum is generally ₹10 lakh per investor at PAN level for an AMC. SIFs can use short and derivative exposure, may offer limited redemption windows and do not yet have a full market-cycle record.</div>
+      <p>All <b>${data.schemes.length}</b> known schemes are shown within their own category; <b>${eligibleCount}</b> pass the ${data.minHistoryMonths}-month gate. Three-to-six-month schemes remain provisional.</p>
+      <p class="small">Scheme figures are Regular Growth plan data from <a href="${data.source}" target="_blank" rel="noopener">sif360</a> and are not yet verified against AMFI NAV history and each AMC's SID/factsheet. Direct-plan returns will differ. See <a href="../SIF/Readme.md" target="_blank" rel="noopener">SIF comparison and recommendation rules</a>.</p></div>
+      <div class="panel"><h2>${esc(data.twoFundFramework.title)}</h2>
+        <p>${esc(data.twoFundFramework.summary)}</p>
+        ${watchlistHtml}
+        <p class="small">This framework applies only to Hybrid Long-Short SIFs covered by the guidance. It is an educational watchlist, not a personalized allocation or a claim that these are durable category winners.</p></div>${categories}`;
   }
 
   /* ---------- portfolio tabs ---------- */
@@ -301,9 +682,9 @@ window.HMS = window.HMS || {};
         <td class="n">${money(r.pnl)}<div class="small">${U.pct(r.pnlPct)}</div>${r.xirr != null ? `<div class="small" title="Annualised return from the tradebook cash flows">XIRR ${U.pct(r.xirr)}</div>` : ''}</td><td class="n">${U.pct(r.weight)}</td>
         <td><select data-f="assetClass">${opt(E.ASSET, r.cls.assetClass)}</select></td>
         ${T ? `<td><select data-f="taxClass">${opt(E.TAX, r.cls.taxClass)}</select></td>
-        <td class="n"><input class="sm" type="number" step="0.05" min="0" data-f="exitLoadPct" value="${r.cls.exitLoadPct}" title="Exit load %">%
-          <input class="sm" type="number" step="1" min="0" data-f="exitLoadDays" value="${r.cls.exitLoadDays}" title="Applies if sold within this many days"> d</td>` : ''}
-        <td class="n"><input class="sm" type="number" step="0.5" min="0" max="100" data-f="target" value="${r.cls.target ?? ''}" placeholder="${U.round(r.weight, 1)}">%</td></tr>`;
+        <td class="n"><input class="sm" type="number" step="0.05" min="0" data-f="exitLoadPct" value="${esc(r.cls.exitLoadPct)}" title="Exit load %">%
+          <input class="sm" type="number" step="1" min="0" data-f="exitLoadDays" value="${esc(r.cls.exitLoadDays)}" title="Applies if sold within this many days"> d</td>` : ''}
+        <td class="n"><input class="sm" type="number" step="0.5" min="0" max="100" data-f="target" value="${esc(r.cls.target)}" placeholder="${U.round(r.weight, 1)}">%</td></tr>`;
     }).join('');
     const tSum = rows.reduce((a, r) => a + (+r.cls.target || 0), 0);
 
@@ -348,7 +729,7 @@ window.HMS = window.HMS || {};
       })()}
       ${p === 'mf' ? `<div class="actions" style="margin-bottom:6px"><button class="primary" data-apply-model>Apply MF report model targets</button>
         <span class="small">Sets the report's Section 9 targets (9 funds; funds you don't hold yet are added as <i>planned</i>), 0% for every other fund, and the monthly SIP to your current SIP total.</span></div>` : ''}
-      ${p === 'mf' ? `<div class="actions" style="margin-bottom:6px"><button data-amfi>Refresh NAVs from AMFI</button><span class="small">${S.state.amfiAt ? 'Last: ' + new Date(S.state.amfiAt).toLocaleString() : 'NAVs are from your last upload.'}</span></div>` : ''}
+      ${p === 'mf' ? `<div class="actions" style="margin-bottom:6px"><button data-amfi>Refresh NAVs from AMFI</button><span class="small">${S.state.amfiAt ? 'Last: ' + U.fmtDateTime(S.state.amfiAt) : 'NAVs are from your last upload.'}</span></div>` : ''}
       <p class="small">${T ? 'Asset class, tax class and exit load are guessed from the name; correct them if needed (saved automatically).' : 'Asset class is guessed from the name; correct it if needed (saved automatically).'} Set a <b>target %</b> for each ${label} to plan a rebalance (0 = exit; blank = 0 once any target is set). Targets now add up to <b class="${Math.abs(tSum - 100) < 0.05 || !tSum ? '' : 'neg'}">${U.round(tSum, 1)}%</b>.</p>
       <div class="table-wrap"><table id="hold-${p}"><tr><th>${p === 'mf' ? 'Fund' : 'Stock'}</th><th class="n">Units</th><th class="n">Avg</th><th class="n">Price</th><th class="n">Value</th><th class="n">P&amp;L</th><th class="n">Weight</th><th>Asset class</th>${T ? '<th>Tax class</th><th class="n">Exit load</th>' : ''}<th class="n">Target</th></tr>${holdingRows}</table></div></div>
 
@@ -356,8 +737,8 @@ window.HMS = window.HMS || {};
 
     <div class="panel"><h2>${T ? 'Rebalancing (tax and exit-load aware)' : 'Rebalancing to targets'}</h2>
       <div class="actions" style="margin-bottom:8px">
-        <label class="inline">New money ₹ <input type="number" min="0" step="1000" data-plan="newMoney" value="${plan.newMoney || 0}"></label>
-        <label class="inline">Monthly SIP ₹ <input type="number" min="0" step="500" data-plan="sip" value="${plan.sip || 0}"></label>
+        <label class="inline">New money ₹ <input type="number" min="0" step="1000" data-plan="newMoney" value="${esc(plan.newMoney || 0)}"></label>
+        <label class="inline">Monthly SIP ₹ <input type="number" min="0" step="500" data-plan="sip" value="${esc(plan.sip || 0)}"></label>
         ${T ? `<label class="inline"><input type="checkbox" data-set="deferLocked" ${s.deferLocked ? 'checked' : ''}> Defer units with short-term gain or exit load</label>
         <label class="inline"><input type="checkbox" data-set="capToExemption" ${s.capToExemption ? 'checked' : ''}> Keep equity LTCG within the ${U.inr(s.ltcgExemption)} exemption this FY</label>` : ''}
       </div>
@@ -563,6 +944,23 @@ window.HMS = window.HMS || {};
   const actionTag = a => `<span class="tag ${ACTION_TAG[a] || ''}">${a}</span>`;
   const howTo = h => !h ? '' : `${esc(h.what)}<ul class="bands">${h.bands.map(([range, label, tone]) =>
     `<li><span class="rng">${esc(range)}</span> <b style="color:${TONE[tone]}">${esc(label)}</b></li>`).join('')}</ul>${h.note ? `<i>${esc(h.note)}</i>` : ''}`;
+  const marketConditionsPanel = (ms, sentimentAt) => `<div class="panel">
+    <div class="panel-heading"><h2>Market conditions</h2>
+      <span class="data-through">Report data through: ${esc(ms.asOf)}${sentimentAt
+        ? ` · Sentiment fetched: ${esc(U.fmtDateTime(sentimentAt))}`
+        : ' · Sentiment refresh pending'}</span></div>
+    <div class="callout" style="border-left-color:${TONE[ms.stance[1]]}"><b style="color:${TONE[ms.stance[1]]};font-size:16px">Stance: ${esc(ms.stance[0])}</b><br>${esc(ms.stance[2])}</div>
+    <div class="table-wrap"><table><tr><th>Indicator</th><th class="n">Reading</th><th>How to read it</th><th>What it means now</th><th>What to do</th></tr>
+      ${ms.signals.map(x => `<tr><td>${esc(x.name)}</td><td class="n" style="color:${TONE[x.tone]};font-weight:700">${esc(String(x.value))}</td><td class="small" style="max-width:420px">${howTo(x.how)}</td><td>${esc(x.read)}</td><td>${esc(x.act)}</td></tr>`).join('')}</table></div>
+    <p class="small">PE, Fed balance sheet and MOVE as of ${esc(ms.asOf)} (MF report); mood indices update separately. See <a href="#market">Charts &amp; indicators</a> for recent NSE data. Rules follow the MF report's pacing overlay: they change the <i>pace</i> of new money, not long-term portfolio targets.</p></div>`;
+  function renderMarketConditions() {
+    const el = $('tab-market-conditions');
+    const sentAt = S.state.sentiment?.at;
+    el.innerHTML = marketConditionsPanel(H.advisor.marketStance(S.state), sentAt);
+    loadSentiment().then(() => {
+      if (activeTab === 'market-conditions' && S.state.sentiment?.at !== sentAt) renderMarketConditions();
+    });
+  }
   function renderAdvisor() {
     const el = $('tab-advisor'), A = H.advisor;
     const ms = A.marketStance(S.state);
@@ -584,12 +982,6 @@ window.HMS = window.HMS || {};
     const stRow = x => `<tr><td>${actionTag(x.action)}</td><td><b>${esc(x.r.symbol)}</b><div class="small">${esc(A.KIND_LABEL[x.kind])}${x.r.sector && x.kind === 'stock' ? ' · ' + esc(x.r.sector) : ''}</div></td><td class="n">${U.inr(x.r.value)}</td><td class="n">${U.pct(x.w)}</td><td class="n">${money(x.r.pnl)}<div class="small">${U.pct(x.r.pnlPct)}</div></td><td class="small">${esc(x.why)}</td></tr>`;
 
     el.innerHTML = !V.rows.length ? emptyState() : `
-    <div class="panel"><h2>Market conditions</h2>
-      <div class="callout" style="border-left-color:${TONE[ms.stance[1]]}"><b style="color:${TONE[ms.stance[1]]};font-size:16px">Stance: ${esc(ms.stance[0])}</b><br>${esc(ms.stance[2])}</div>
-      <div class="table-wrap"><table><tr><th>Indicator</th><th class="n">Reading</th><th>How to read it</th><th>What it means now</th><th>What to do</th></tr>
-        ${ms.signals.map(x => `<tr><td>${esc(x.name)}</td><td class="n" style="color:${TONE[x.tone]};font-weight:700">${esc(String(x.value))}</td><td class="small" style="max-width:420px">${howTo(x.how)}</td><td>${esc(x.read)}</td><td>${esc(x.act)}</td></tr>`).join('')}</table></div>
-      <p class="small">PE, Fed balance sheet and MOVE as of ${esc(ms.asOf)} (MF report); mood indices live. Rules follow the MF report's pacing overlay: they change the <i>pace</i> of new money, not the long-term targets.</p></div>
-
     <div class="panel"><h2>Asset allocation — what to do</h2>
       <div class="table-wrap"><table><tr><th>Sleeve</th><th class="n">Now</th><th class="n">Target</th><th>Action</th><th>How</th></tr>${alloc}</table></div>
       ${(() => {
@@ -643,6 +1035,12 @@ window.HMS = window.HMS || {};
     const tSum = Object.values(t).reduce((a, b) => a + (+b || 0), 0);
     $('tab-data').innerHTML = `
     <div class="panel"><h2>Upload</h2>
+      <div class="actions" style="margin-bottom:12px">
+        <button class="primary" id="settingsUpload">Upload files</button>
+        <button id="settingsSample">Load sample data</button>
+        <button id="settingsBackup">Download backup</button>
+        <button id="settingsRestore">Restore backup</button>
+      </div>
       <div class="drop" id="drop">Drop CSV or Excel files here or <button class="primary" onclick="document.getElementById('fileCsv').click()">choose files</button><div class="small">Several files at once is fine. Backup (.json) files are restored.</div></div>
       <div class="table-wrap" style="margin-top:10px"><table><tr><th>File</th><th>Where to get it in Zerodha</th><th>Used for</th></tr>
         <tr><td>Console holdings (Excel or CSV)</td><td>console.zerodha.com → Portfolio → Holdings → Download. The Excel file (e.g. <code>holdings-AB1234.xlsx</code>) can be uploaded as is: its Equity and Mutual Funds sheets are read, the Combined sheet is skipped.</td><td>Units, average price, last close, sector, MF category</td></tr>
@@ -664,7 +1062,7 @@ window.HMS = window.HMS || {};
         <button id="dlBackup">Download backup (.json)</button><button id="rsBackup">Restore backup</button>
         <button class="danger" id="clearAll">Clear all data</button>
       </div>
-      <p class="small">Stored in this browser only, in ${S.storage} (last saved ${st.updatedAt ? new Date(st.updatedAt).toLocaleString() : 'never'}): ${st.holdings.stock.length} stocks, ${st.holdings.mf.length} MFs, ${st.trades.length} trades. To use another device, download the backup and restore it there, or use a sync file below.</p>
+      <p class="small">Stored in this browser only, in ${S.storage} (last saved ${st.updatedAt ? U.fmtDateTime(st.updatedAt) : 'never'}): ${st.holdings.stock.length} stocks, ${st.holdings.mf.length} MFs, ${st.trades.length} trades. To use another device, download the backup and restore it there, or use a sync file below.</p>
       <h3>Sync file in your own cloud folder</h3>
       ${S.syncSupported() ? `<p class="small">Save a sync file inside a OneDrive / Google Drive / Dropbox folder that your computer syncs. The app writes every change to it, and on another computer you open the same file. No server of ours is involved.</p>
         <div class="actions">${S.syncHandle ? `<span>Linked: <b>${esc(S.syncHandle.name)}</b> <span class="small">${esc(S.syncStatus || '')}</span></span>
@@ -672,11 +1070,11 @@ window.HMS = window.HMS || {};
           : '<button class="primary" id="syncNew">Create sync file…</button><button id="syncOpen">Open existing sync file…</button>'}</div>`
         : '<p class="small muted">This browser can\'t write files directly (needs Chrome or Edge). Use Download / Restore backup instead.</p>'}
       <h3>Mutual fund NAVs and categories</h3>
-      <div class="actions"><button id="amfiRefresh">Refresh from AMFI</button><span class="small">${st.amfiAt ? `Last refreshed ${new Date(st.amfiAt).toLocaleString()}` : 'Updates each fund\'s NAV and official SEBI category (used for classification) from amfiindia.com.'}</span></div></div>
+      <div class="actions"><button id="amfiRefresh">Refresh from AMFI</button><span class="small">${st.amfiAt ? `Last refreshed ${U.fmtDateTime(st.amfiAt)}` : 'Updates each fund\'s NAV and official SEBI category (used for classification) from amfiindia.com.'}</span></div></div>
 
     <div class="grid">
       <div class="panel"><h2>Target allocation (whole portfolio)</h2>
-        ${Object.entries(E.ASSET).map(([k, l]) => `<label class="inline" style="display:flex;justify-content:space-between;margin:6px 0">${l} <span><input type="number" min="0" max="100" step="1" data-target="${k}" value="${t[k]}"> %</span></label>`).join('')}
+        ${Object.entries(E.ASSET).map(([k, l]) => `<label class="inline" style="display:flex;justify-content:space-between;margin:6px 0">${l} <span><input type="number" min="0" max="100" step="1" data-target="${k}"> %</span></label>`).join('')}
         <p class="small ${Math.abs(tSum - 100) > 0.05 ? 'neg' : ''}">Total ${tSum}%. Default follows the MF report's aggressive profile: 70% Indian equity, 15% gold, 15% US/global.</p>
         <label class="inline"><input type="checkbox" id="ignoreEtf" ${s.ignoreTradingEtfs === false ? '' : 'checked'}> Treat ETFs in the stock account as short-term trading and leave them out (except the ones listed under Your decisions)</label></div>
       <div class="panel"><h2>Your decisions</h2>
@@ -693,7 +1091,7 @@ window.HMS = window.HMS || {};
         <p class="small">Off (default): the app works from current holdings only and focuses on allocation, market conditions and recommendations.</p></div>` : `<div class="panel"><h2>Tax settings (${U.fyLabel()})</h2>
         <label class="inline"><input type="checkbox" id="showTax" checked> Show tax, exit loads and tradebook options</label>
         ${[['slab', 'Your income-tax slab %'], ['stcgEquity', 'Equity short-term rate %'], ['ltcgRate', 'Long-term rate %'], ['ltcgExemption', 'Equity LTCG exemption ₹ / year'], ['exemptionUsedElsewhere', 'Exemption already used elsewhere this FY ₹'], ['cess', 'Health & education cess %']]
-          .map(([k, l]) => `<label class="inline" style="display:flex;justify-content:space-between;margin:6px 0">${l} <input type="number" min="0" step="any" data-tax="${k}" value="${s[k]}"></label>`).join('')}
+          .map(([k, l]) => `<label class="inline" style="display:flex;justify-content:space-between;margin:6px 0">${l} <input type="number" min="0" step="any" data-tax="${k}"></label>`).join('')}
         <p class="small">Holding periods: equity and equity MFs 12 months; listed non-equity ETFs 12 months; gold/international FoFs 24 months; debt MFs bought from 1 Apr 2023 always at slab. Surcharge is not modelled.</p>
         <h3>Purchase dates</h3>
         <label class="inline"><input type="checkbox" id="useTb" ${s.useTradebooks ? 'checked' : ''}> Use uploaded tradebooks to date each purchase (FIFO lots, gains booked this FY)</label>
@@ -711,9 +1109,13 @@ window.HMS = window.HMS || {};
     <div class="panel"><h2>Data warnings</h2>
       ${V.warnings.length ? `<ul>${V.warnings.slice(0, 40).map(w => `<li class="small">${esc(w)}</li>`).join('')}</ul>` : '<p class="muted">None.</p>'}</div>
     <div class="panel"><h2>Upload history</h2>
-      ${st.imports.length ? `<div class="table-wrap"><table><tr><th>When</th><th>File</th><th>Type</th><th>Result</th></tr>${st.imports.map(i => `<tr><td class="small">${new Date(i.at).toLocaleString()}</td><td>${esc(i.file)}</td><td>${esc(i.kind)}</td><td class="small">${esc(i.note)}</td></tr>`).join('')}</table></div>` : '<p class="muted">Nothing uploaded yet.</p>'}</div>`;
+      ${st.imports.length ? `<div class="table-wrap"><table><tr><th>When</th><th>File</th><th>Type</th><th>Result</th></tr>${st.imports.map(i => `<tr><td class="small">${U.fmtDateTime(i.at)}</td><td>${esc(i.file)}</td><td>${esc(i.kind)}</td><td class="small">${esc(i.note)}</td></tr>`).join('')}</table></div>` : '<p class="muted">Nothing uploaded yet.</p>'}</div>`;
 
     const drop = $('drop');
+    $('settingsUpload').onclick = () => $('fileCsv').click();
+    $('settingsSample').onclick = loadSamples;
+    $('settingsBackup').onclick = backup;
+    $('settingsRestore').onclick = () => $('fileBackup').click();
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); importFiles([...e.dataTransfer.files]); };
@@ -729,8 +1131,13 @@ window.HMS = window.HMS || {};
     $('amfiRefresh').onclick = refreshAmfi;
     $('rsBackup').onclick = () => $('fileBackup').click();
     $('clearAll').onclick = () => { if (confirm('Delete all portfolio data from this browser? Download a backup first if you want to keep it.')) { S.clear(); S.save(); render(); } };
-    document.querySelectorAll('[data-target]').forEach(i => i.onchange = e => { t[e.target.dataset.target] = +e.target.value || 0; S.save(); render(); });
-    document.querySelectorAll('[data-tax]').forEach(i => i.onchange = e => { s[e.target.dataset.tax] = +e.target.value || 0; S.save(); render(); });
+    const bindNumbers = (field, values) => document.querySelectorAll(`[data-${field}]`).forEach(input => {
+      const key = input.dataset[field];
+      input.value = values[key];
+      input.onchange = () => { values[key] = +input.value || 0; S.save(); render(); };
+    });
+    bindNumbers('target', t);
+    bindNumbers('tax', s);
     document.querySelectorAll('[data-missing]').forEach(i => i.onchange = e => { s.missingUnits = { ...(s.missingUnits || {}), [e.target.dataset.missing]: e.target.value }; S.save(); render(); });
     if ($('useTb')) $('useTb').onchange = e => { s.useTradebooks = e.target.checked; S.save(); render(); };
     $('showTax').onchange = e => { s.showTax = e.target.checked; S.save(); render(); };
@@ -748,30 +1155,43 @@ window.HMS = window.HMS || {};
   }
 
   /* ---------- shell ---------- */
+  const tabGroups = {
+    markets: ['market-conditions', 'market', 'funds', 'sif', 'market-sites'],
+    portfolio: ['advisor', 'charts', 'mf', 'stock', 'plan'],
+    settings: ['data'],
+  };
+  const groupForTab = tab => Object.entries(tabGroups).find(([, tabs]) => tabs.includes(tab))?.[0] || 'portfolio';
+  function renderContextBand(group = groupForTab(activeTab)) {
+    $('band').hidden = false;
+    if (group === 'portfolio') renderBand();
+    else renderMarketBand();
+  }
   function showTab(name) {
-    activeTab = ['advisor', 'charts', 'funds', 'mf', 'stock', 'plan', 'data'].includes(name) ? name : 'advisor';
-    document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === activeTab));
+    activeTab = ['market-conditions', 'advisor', 'charts', 'market', 'market-sites', 'funds', 'sif', 'mf', 'stock', 'plan', 'data'].includes(name) ? name : 'advisor';
+    const activeGroup = groupForTab(activeTab);
+    renderContextBand(activeGroup);
+    document.querySelectorAll('#primaryTabs a').forEach(a => a.classList.toggle('active', a.dataset.group === activeGroup));
+    document.querySelectorAll('#tabs a').forEach(a => {
+      a.hidden = a.dataset.group !== activeGroup;
+      a.classList.toggle('active', a.dataset.tab === activeTab);
+    });
     document.querySelectorAll('section.tab').forEach(sec => sec.classList.toggle('active', sec.id === 'tab-' + activeTab));
     renderTab();
   }
   function renderTab() {
     const y = window.scrollY;
-    ({ advisor: renderAdvisor, charts: renderCharts, funds: renderFunds, mf: () => renderPortfolio('mf'), stock: () => renderPortfolio('stock'), plan: renderPlan, data: renderData })[activeTab]();
+    ({ 'market-conditions': renderMarketConditions, advisor: renderAdvisor, charts: renderCharts, market: renderMarket, 'market-sites': renderMarketSites, funds: renderFunds, sif: renderSifs, mf: () => renderPortfolio('mf'), stock: () => renderPortfolio('stock'), plan: renderPlan, data: renderData })[activeTab]();
     window.scrollTo(0, y);
   }
   function render() {
     V = E.view(S.state);
-    renderBand();
+    renderContextBand();
     renderTab();
   }
 
   async function init() {
     await S.load();
-    $('btnUpload').onclick = () => $('fileCsv').click();
     $('fileCsv').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
-    $('btnSample').onclick = loadSamples;
-    $('btnBackup').onclick = backup;
-    $('btnRestore').onclick = () => $('fileBackup').click();
     $('fileBackup').onchange = async e => {
       const f = e.target.files[0]; e.target.value = '';
       if (!f) return;
@@ -779,7 +1199,6 @@ window.HMS = window.HMS || {};
     };
     window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
     V = E.view(S.state);
-    renderBand();
     showTab(location.hash.slice(1) || (S.isEmpty() ? 'data' : 'advisor'));
   }
 

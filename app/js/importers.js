@@ -2,6 +2,7 @@ window.HMS = window.HMS || {};
 (function (H) {
   const U = H.util;
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9&%]+/g, ' ').trim();
+  const holdingKey = (isin, symbol) => (isin?.trim() || symbol?.trim() || '').toUpperCase();
 
   // Each format: required header names (normalised), and a parser for rows as objects keyed by normalised header.
   const FORMATS = [
@@ -38,7 +39,7 @@ window.HMS = window.HMS || {};
           qty: U.num(r['quantity']), avg: U.num(r['average price']), price: U.num(r['last price']),
         })),
         overrides: rows.map(r => ({
-          key: r['isin'] || r['symbol'],
+          key: holdingKey(r['isin'], r['symbol']),
           o: {
             assetClass: r['asset class'] || undefined, taxClass: r['tax class'] || undefined,
             exitLoadPct: r['exit load %'] === '' || r['exit load %'] == null ? undefined : U.num(r['exit load %']),
@@ -129,7 +130,7 @@ window.HMS = window.HMS || {};
         const before = out.holdings.length;
         out.holdings = out.holdings.filter(h => h.symbol && !/^total/i.test(h.symbol) && h.qty > 0);
         skipped += before - out.holdings.length;
-        out.holdings.forEach(h => { h.symbol = h.symbol.trim(); h.isin = (h.isin || '').trim().toUpperCase(); h.key = h.isin || h.symbol.toUpperCase(); });
+        out.holdings.forEach(h => { h.symbol = h.symbol.trim(); h.isin = (h.isin || '').trim().toUpperCase(); h.key = holdingKey(h.isin, h.symbol); });
       }
       if (out.trades) {
         const before = out.trades.length;
@@ -174,8 +175,9 @@ window.HMS = window.HMS || {};
       }
       if (parsed.overrides) {
         for (const { key, o } of parsed.overrides) {
-          const cur = state.overrides[key] || (state.overrides[key] = {});
-          for (const k in o) if (o[k] !== undefined && o[k] !== '') cur[k] = o[k];
+          if (!key) continue;
+          const cur = H.store.override(key, state);
+          for (const [k, value] of Object.entries(o)) if (value !== undefined && value !== '') cur[k] = value;
         }
       }
       if (parsed.flows) {
