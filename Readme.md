@@ -118,7 +118,7 @@ Stocks/              Stock notes and sentiment links
 
 ### Done (v2)
 
-1. GitHub Pages workflow (`.github/workflows/pages.yml`); `Holdings/` is git-ignored and excluded from the published site. To go live: `git init`, push to GitHub, then Settings → Pages → Source: *GitHub Actions*.
+1. The [GitHub Pages workflow](.github/workflows/pages.yml) builds and uploads the public site before a separate job deploys it. `Holdings/` is git-ignored and excluded from the published site. To go live: `git init`, push to GitHub, then Settings → Pages → Source: *GitHub Actions*.
 2. One plan across stocks and MFs at asset-class level (Advisor tab).
 3. Other-platform MF holdings upload (CSV template, per-platform replace).
 4. AMFI scheme category and NAV refresh by ISIN.
